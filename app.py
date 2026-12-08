@@ -5,6 +5,9 @@ import json
 import ipaddress
 import re
 import os
+import socket
+import struct
+import fcntl
 import time
 from datetime import datetime
 from flask import Flask, render_template, request, redirect, url_for, flash, Response, jsonify
@@ -12,6 +15,115 @@ from flask import Flask, render_template, request, redirect, url_for, flash, Res
 app = Flask(__name__)
 app.secret_key = os.environ.get("FLASK_SECRET_KEY", "dev-only-change-me")
 DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "audit.db")
+DISCOVERY_PORTS = "21,22,23,53,80,443,445,3306,3389,5432,8000,8080,8443"
+DISCOVERY_TIMEOUT = 180
+
+def migrate_authorized_targets(conn):
+    """Remove the legacy mandatory approval_ref while preserving registered assets."""
+    columns = {row[1]: row for row in conn.execute("PRAGMA table_info(authorized_targets)")}
+    if "approval_ref" not in columns:
+        return
+    conn.execute("ALTER TABLE authorized_targets RENAME TO authorized_targets_legacy")
+    conn.execute("""CREATE TABLE authorized_targets (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        asset_name TEXT NOT NULL,
+        target_ip TEXT UNIQUE NOT NULL
+    )""")
+    conn.execute("""INSERT INTO authorized_targets (id, asset_name, target_ip)
+        SELECT id, asset_name, target_ip FROM authorized_targets_legacy""")
+    conn.execute("DROP TABLE authorized_targets_legacy")
+
+def get_default_subnet():
+    """Find an active private IPv4 interface and return its configured subnet."""
+    try:
+        with open("/proc/net/route", encoding="ascii") as routes:
+            default_iface = next(
+                (line.split()[0] for line in routes.readlines()[1:]
+                 if len(line.split()) > 3 and line.split()[1] == "00000000"
+                 and int(line.split()[3], 16) & 1),
+                None,
+            )
+        candidates = socket.if_nameindex()
+        if default_iface:
+            candidates.sort(key=lambda item: item[1] != default_iface)
+        probe = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        try:
+            for _index, interface in candidates:
+                request = struct.pack("256s", interface.encode("ascii")[:15])
+                address = socket.inet_ntoa(fcntl.ioctl(probe.fileno(), 0x8915, request)[20:24])
+                netmask = socket.inet_ntoa(fcntl.ioctl(probe.fileno(), 0x891B, request)[20:24])
+                parsed = ipaddress.IPv4Address(address)
+                if parsed.is_private and not parsed.is_loopback and not parsed.is_link_local:
+                    network = ipaddress.IPv4Network(f"{address}/{netmask}", strict=False)
+                    if network.num_addresses <= 4096:
+                        return str(network)
+        finally:
+            probe.close()
+    except (OSError, ValueError, StopIteration):
+        pass
+    return ""
+
+def validate_discovery_subnet(value):
+    value = (value or "").strip()
+    try:
+        network = ipaddress.ip_network(value, strict=True)
+    except ValueError as exc:
+        raise ValueError("Subnet harus berupa CIDR IPv4 yang valid, misalnya 192.168.1.0/24.") from exc
+    if not isinstance(network, ipaddress.IPv4Network):
+        raise ValueError("Auto-Discovery hanya menerima subnet IPv4.")
+    if not network.is_private or network.is_loopback or network.is_link_local:
+        raise ValueError("Auto-Discovery hanya diizinkan untuk subnet IPv4 privat.")
+    if network.num_addresses > 4096:
+        raise ValueError("Subnet terlalu besar; gunakan subnet dengan maksimal 4096 alamat.")
+    return network
+
+def parse_discovered_hosts(xml_output):
+    root = ET.fromstring(xml_output)
+    hosts = {}
+    for host in root.findall("host"):
+        status = host.find("status")
+        if status is None or status.get("state") != "up":
+            continue
+        ipv4 = next((item.get("addr") for item in host.findall("address")
+                     if item.get("addrtype") == "ipv4"), None)
+        if not ipv4:
+            continue
+        mac = next((item.get("addr", "") for item in host.findall("address")
+                    if item.get("addrtype") == "mac"), "")
+        mac_entry = next((item for item in host.findall("address")
+                          if item.get("addrtype") == "mac"), None)
+        hostname = next((item.get("name", "") for item in host.findall("./hostnames/hostname")
+                         if item.get("name")), "")
+        hosts[ipv4] = {
+            "ip": ipv4,
+            "mac": mac,
+            "vendor": mac_entry.get("vendor", "") if mac_entry is not None else "",
+            "hostname": hostname,
+            "open_ports": set(),
+        }
+    return hosts
+
+def is_locally_administered_mac(mac):
+    compact = re.sub(r"[^0-9a-fA-F]", "", mac or "")
+    if len(compact) < 2:
+        return False
+    return bool(int(compact[:2], 16) & 0x02)
+
+def is_infrastructure_hostname(hostname):
+    return bool(re.search(r"(?i)(server|srv|infra|router|gateway|switch|firewall|\bfw\b|\bdc\b|dns|mail|nas|storage|proxy)", hostname or ""))
+
+def is_default_gateway(ip):
+    try:
+        with open("/proc/net/route", encoding="ascii") as routes:
+            for line in routes.readlines()[1:]:
+                fields = line.split()
+                if len(fields) > 2 and fields[1] == "00000000" and int(fields[3], 16) & 1:
+                    gateway = socket.inet_ntoa(struct.pack("<L", int(fields[2], 16)))
+                    if gateway == ip:
+                        return True
+    except (OSError, ValueError):
+        pass
+    return False
 
 def init_db():
     with sqlite3.connect(DB_PATH) as conn:
@@ -19,10 +131,10 @@ def init_db():
             CREATE TABLE IF NOT EXISTS authorized_targets (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 asset_name TEXT NOT NULL,
-                target_ip TEXT UNIQUE NOT NULL,
-                approval_ref TEXT NOT NULL
+                target_ip TEXT UNIQUE NOT NULL
             )
         """)
+        migrate_authorized_targets(conn)
         conn.execute("""
             CREATE TABLE IF NOT EXISTS scan_history (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -39,12 +151,6 @@ def init_db():
                 updated_at TEXT NOT NULL
             )
         """)
-        conn.execute("""
-            INSERT OR IGNORE INTO authorized_targets (asset_name, target_ip, approval_ref)
-            VALUES ('Localhost Kali Workstation', '127.0.0.1', 'LAB-INT-001'),
-                   ('Nmap Official Test Server', 'scanme.nmap.org', 'EXT-TEST-002')
-        """)
-
 def assess_risk(port_id, service):
     high_ports = {"21", "23", "3306", "445", "5432", "3389", "5900"}
     medium_ports = {"22", "80", "8080"}
@@ -190,7 +296,8 @@ def index():
             "findings": json.loads(h["results_json"])
         })
     return render_template("index.html", targets=targets, history=parsed_history,
-                           baselines=baselines, summary=get_dashboard_summary())
+                           baselines=baselines, summary=get_dashboard_summary(),
+                           default_subnet=get_default_subnet())
 
 @app.route("/api/summary")
 def api_summary():
@@ -200,12 +307,11 @@ def api_summary():
 def add_target():
     name = request.form.get("asset_name", "").strip()
     ip = request.form.get("target_ip", "").strip()
-    ref = request.form.get("approval_ref", "").strip()
-    if not name or not ip or not ref:
-        flash("Semua kolom wajib diisi: nama aset, IP/host, dan referensi izin.", "danger")
+    if not name or not ip:
+        flash("Nama aset dan IP/host wajib diisi.", "danger")
         return redirect(url_for("index"))
-    if len(name) > 120 or len(ref) > 120:
-        flash("Nama aset dan referensi izin maksimal 120 karakter.", "danger")
+    if len(name) > 120:
+        flash("Nama aset maksimal 120 karakter.", "danger")
         return redirect(url_for("index"))
     if not valid_target(ip):
         flash("IP/hostname tidak valid. Masukkan alamat IP atau hostname tanpa protokol/path.", "danger")
@@ -214,12 +320,147 @@ def add_target():
     try:
         with sqlite3.connect(DB_PATH) as conn:
             conn.execute(
-                "INSERT INTO authorized_targets (asset_name, target_ip, approval_ref) VALUES (?, ?, ?)",
-                (name, ip, ref)
+                "INSERT INTO authorized_targets (asset_name, target_ip) VALUES (?, ?)",
+                (name, ip)
             )
         flash(f"Aset '{name}' berhasil ditambahkan ke whitelist.", "success")
     except sqlite3.IntegrityError:
         flash("IP/Host tersebut sudah terdaftar di whitelist.", "warning")
+    return redirect(url_for("index"))
+
+@app.route("/auto_discover", methods=["POST"])
+def auto_discover():
+    wants_json = request.accept_mimetypes.best == "application/json"
+    subnet_value = request.form.get("subnet", "").strip() or get_default_subnet()
+    try:
+        network = validate_discovery_subnet(subnet_value)
+    except ValueError as exc:
+        if wants_json:
+            return jsonify({"error": str(exc)}), 400
+        flash(str(exc), "danger")
+        return redirect(url_for("index"))
+
+    try:
+        discovery = subprocess.run(
+            ["nmap", "-sn", "-PR", str(network), "-oX", "-"],
+            capture_output=True, text=True, timeout=DISCOVERY_TIMEOUT, shell=False,
+        )
+    except FileNotFoundError:
+        error = "Nmap tidak tersedia pada server aplikasi."
+        if wants_json:
+            return jsonify({"error": error}), 503
+        flash(error, "danger")
+        return redirect(url_for("index"))
+    except subprocess.TimeoutExpired:
+        error = "Host discovery melewati batas waktu."
+        if wants_json:
+            return jsonify({"error": error}), 504
+        flash(error, "danger")
+        return redirect(url_for("index"))
+    if discovery.returncode != 0:
+        error = "Nmap host discovery gagal. Jalankan aplikasi dengan izin jaringan yang sesuai."
+        if wants_json:
+            return jsonify({"error": error}), 502
+        flash(error, "danger")
+        return redirect(url_for("index"))
+
+    try:
+        hosts = parse_discovered_hosts(discovery.stdout)
+    except ET.ParseError:
+        error = "Output XML dari Nmap tidak valid."
+        if wants_json:
+            return jsonify({"error": error}), 502
+        flash(error, "danger")
+        return redirect(url_for("index"))
+
+    if hosts:
+        try:
+            quick_scan = subprocess.run(
+                ["nmap", "-Pn", "-n", "-T4", "-p", DISCOVERY_PORTS,
+                 "-oX", "-", *hosts.keys()],
+                capture_output=True, text=True, timeout=DISCOVERY_TIMEOUT, shell=False,
+            )
+        except (FileNotFoundError, subprocess.TimeoutExpired):
+            error = "Quick port scan Nmap tidak tersedia atau melewati batas waktu."
+            if wants_json:
+                return jsonify({"error": error}), 503
+            flash(error, "danger")
+            return redirect(url_for("index"))
+        if quick_scan.returncode != 0:
+            error = "Quick port scan Nmap gagal."
+            if wants_json:
+                return jsonify({"error": error}), 502
+            flash(error, "danger")
+            return redirect(url_for("index"))
+        try:
+            scan_root = ET.fromstring(quick_scan.stdout)
+        except ET.ParseError:
+            error = "Output quick-scan Nmap tidak valid."
+            if wants_json:
+                return jsonify({"error": error}), 502
+            flash(error, "danger")
+            return redirect(url_for("index"))
+        for host in scan_root.findall("host"):
+            address = next((item.get("addr") for item in host.findall("address")
+                            if item.get("addrtype") == "ipv4"), None)
+            if address not in hosts:
+                continue
+            hosts[address]["open_ports"] = {
+                port.get("portid") for port in host.findall("./ports/port")
+                if (port.find("state") is not None
+                    and port.find("state").get("state") == "open"
+                    and port.get("protocol") == "tcp")
+            }
+
+    critical = []
+    ignored = 0
+    for host in hosts.values():
+        ip = ipaddress.IPv4Address(host["ip"])
+        gateway = ip.is_private and (str(ip).endswith(".1") or is_default_gateway(str(ip)))
+        if is_locally_administered_mac(host["mac"]):
+            ignored += 1
+            continue
+        mobile_vendor = bool(re.search(
+            r"(?i)(apple|samsung|xiaomi|oppo|vivo|realme)", host["vendor"]
+        ))
+        important = gateway or bool(host["open_ports"]) or is_infrastructure_hostname(host["hostname"])
+        if not important or (mobile_vendor and not host["open_ports"] and not gateway):
+            ignored += 1
+            continue
+        if gateway:
+            vendor = host["vendor"].strip()
+            name = f"Gateway - {vendor} ({host['ip']})" if vendor else f"Network Gateway / Router ({host['ip']})"
+        else:
+            node = host["hostname"] or host["ip"]
+            name = f"Server/Node - {node} ({host['ip']})" if host["hostname"] else f"Server/Node - {host['ip']}"
+        critical.append((host["ip"], name))
+
+    with sqlite3.connect(DB_PATH) as conn:
+        existing = {row[0] for row in conn.execute("SELECT target_ip FROM authorized_targets")}
+        added = 0
+        duplicates = 0
+        for target_ip, asset_name in critical:
+            if target_ip in existing:
+                duplicates += 1
+                continue
+            conn.execute(
+                "INSERT INTO authorized_targets (asset_name, target_ip) VALUES (?, ?)",
+                (asset_name[:120], target_ip),
+            )
+            existing.add(target_ip)
+            added += 1
+
+    result = {
+        "active": len(hosts), "added": added, "already_registered": duplicates,
+        "ignored": ignored, "subnet": str(network),
+    }
+    result["message"] = (
+        f"Ditemukan {result['active']} perangkat aktif: {added} aset penting ditambahkan, "
+        f"{duplicates} sudah terdaftar, {ignored} perangkat diabaikan."
+    )
+    if wants_json:
+        return jsonify(result)
+    flash(result["message"], "success")
     return redirect(url_for("index"))
 
 @app.route("/scan", methods=["POST"])

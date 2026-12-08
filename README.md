@@ -20,4 +20,6 @@ python app.py
 
 The app creates `audit.db` locally on first run. The database and environment files are excluded from Git.
 
-Only scan systems for which you have explicit authorization. The sample target list is intended for local or approved testing.
+The asset manager can discover hosts on an explicitly selected private IPv4 subnet (up to 4096 addresses), check the configured infrastructure ports, and add likely servers and gateways automatically. It also supports manual registration by asset name and IP/hostname.
+
+Only scan systems and networks for which you have explicit authorization. The asset list starts empty; add authorized assets manually or discover them on your private subnet.

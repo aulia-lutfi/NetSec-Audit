@@ -91,6 +91,8 @@
     .BASELINE { background: #1e3a8a; color: #bfdbfe; }
     .UNCHANGED { background: #334155; color: #e2e8f0; }
     .alert { padding: 12px; border-radius: 8px; margin-bottom: 16px; background: #1e3a8a; color: #dbeafe; }
+    .loading-indicator { display: none; color: #7dd3fc; margin: 12px 0 0; }
+    button:disabled { opacity: .65; cursor: wait; }
   </style>
 </head>
 <body>
@@ -126,22 +128,28 @@
   </section>
 
   <div class="card">
-    <h2>1. Registrasi Aset Terotorisasi (Whitelist)</h2>
+    <h2>1. Manajemen Aset</h2>
+    <form action="{{ url_for('auto_discover') }}" method="POST" id="auto-discover-form" style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:18px;">
+      <label for="discovery-subnet">Subnet jaringan (opsional)</label>
+      <input type="text" id="discovery-subnet" name="subnet" value="{{ default_subnet }}" placeholder="192.168.1.0/24" aria-describedby="subnet-help">
+      <button type="submit" id="discover-button">Deteksi Aset Penting Otomatis (Auto-Discover)</button>
+      <p id="subnet-help" style="width:100%; margin:0; color:#94a3b8; font-size:.85rem;">Kosongkan untuk memakai subnet privat aktif yang terdeteksi otomatis. Discovery dibatasi ke IPv4 privat hingga 4096 alamat.</p>
+    </form>
+    <p id="discovery-status" class="loading-indicator" role="status" aria-live="polite"></p>
+    <h3>Tambah aset manual</h3>
     <form action="/add_target" method="POST" style="display:flex; gap:10px; flex-wrap:wrap;">
       <input type="text" name="asset_name" placeholder="Nama Aset (mis. Server Web)" required>
       <input type="text" name="target_ip" placeholder="IP / Host (mis. 127.0.0.1)" required>
-      <input type="text" name="approval_ref" placeholder="No. Surat Izin / Tiket" required>
-      <button type="submit">Tambah ke Whitelist</button>
+      <button type="submit">Tambah Aset</button>
     </form>
 
       <div class="table-scroll"><table class="asset-table">
-      <thead><tr><th>Nama Aset</th><th>Target IP / Host</th><th>Referensi Izin</th><th>Baseline</th><th>Aksi</th></tr></thead>
+      <thead><tr><th>Nama Aset</th><th>Target IP / Host</th><th>Baseline</th><th>Aksi</th></tr></thead>
       <tbody>
         {% for t in targets %}
         <tr>
           <td data-label="Nama Aset">{{ t.asset_name }}</td>
           <td data-label="Target IP / Host"><code>{{ t.target_ip }}</code></td>
-          <td data-label="Referensi Izin">{{ t.approval_ref }}</td>
           <td data-label="Baseline">{% if baselines.get(t.target_ip) %}<span class="badge BASELINE">Terkunci · Scan #{{ baselines.get(t.target_ip) }}</span>{% else %}<span style="color:#fbbf24">Belum ditetapkan</span>{% endif %}</td>
           <td data-label="Aksi">
             <form action="/scan" method="POST" class="scan-form" style="display:inline-block; margin:0;">
@@ -217,6 +225,33 @@
     }
   }
   refreshSummary();
+
+  const discoveryForm = document.getElementById('auto-discover-form');
+  discoveryForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const button = document.getElementById('discover-button');
+    const status = document.getElementById('discovery-status');
+    button.disabled = true;
+    button.textContent = 'Mendeteksi host dan memeriksa port…';
+    status.style.display = 'block';
+    status.textContent = 'Auto-Discovery sedang berjalan. Pemindaian subnet dapat memerlukan beberapa saat.';
+    try {
+      const response = await fetch(discoveryForm.action, {
+        method: 'POST',
+        body: new FormData(discoveryForm),
+        headers: { 'Accept': 'application/json' }
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Auto-Discovery gagal.');
+      status.textContent = data.message;
+      await refreshSummary();
+      window.setTimeout(() => window.location.reload(), 1200);
+    } catch (error) {
+      status.textContent = error.message || 'Auto-Discovery gagal terhubung ke server.';
+      button.disabled = false;
+      button.textContent = 'Deteksi Aset Penting Otomatis (Auto-Discover)';
+    }
+  });
 
   document.querySelectorAll('.scan-form').forEach((form) => {
     form.addEventListener('submit', async (event) => {

@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Network Security Assessment - Nmap Dashboard</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0f172a; color: #e2e8f0; margin: 0; padding: 24px; }
+    .container { width: min(100%, 1200px); margin: auto; }
+    .card { background: #1e293b; border-radius: 12px; padding: 20px; margin-bottom: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.25); }
+    h1, h2 { margin-top: 0; color: #38bdf8; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 20px 0 24px; }
+    .kpi-card { min-width: 0; background: #1e293b; border: 1px solid #334155; border-left: 4px solid #64748b; border-radius: 12px; padding: 16px; box-shadow: 0 4px 12px rgba(0,0,0,.18); }
+    .kpi-card.blue { border-left-color: #38bdf8; }
+    .kpi-card.emerald { border-left-color: #10b981; }
+    .kpi-card.warning { border-left-color: #f59e0b; }
+    .kpi-card.danger { border-left-color: #ef4444; }
+    .kpi-card.safe { border-left-color: #10b981; }
+    .kpi-card.neutral { border-left-color: #64748b; }
+    .kpi-title { display: flex; align-items: center; gap: 8px; color: #cbd5e1; font-size: .84rem; font-weight: 650; line-height: 1.35; min-height: 2.4em; }
+    .kpi-icon { font-size: 1.1rem; }
+    .kpi-value { margin: 8px 0 4px; color: #f8fafc; font: 700 2rem/1.1 ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .kpi-subtext { color: #94a3b8; font-size: .76rem; line-height: 1.4; }
+    input, button { padding: 10px 14px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #fff; }
+    button { background: #0284c7; border: none; cursor: pointer; font-weight: 600; }
+    button:hover { background: #0369a1; }
+    .history-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .scan-card { background: #111827; border: 2px solid #475569; border-left: 6px solid #38bdf8; border-radius: 14px; padding: 0; margin: 26px 0; overflow: hidden; box-shadow: 0 8px 22px rgba(0,0,0,.28); }
+    .scan-card-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 18px; background: #26364c; border-bottom: 1px solid #475569; }
+    .scan-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; color: #cbd5e1; font-size: .92rem; }
+    .scan-meta strong { color: #fff; font-size: 1.05rem; }
+    .table-scroll { width: 100%; overflow-x: auto; }
+    .scan-card table { background: #1e293b; border-radius: 8px; overflow: hidden; min-width: 760px; }
+    .scan-card th { white-space: nowrap; }
+    form { min-width: 0; }
+    @media (max-width: 760px) {
+      body { padding: 12px; }
+      .card { padding: 16px; }
+      h1 { font-size: 1.55rem; }
+      h2 { font-size: 1.15rem; }
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 16px 0 20px; }
+      .kpi-card { padding: 13px; }
+      .kpi-value { font-size: 1.7rem; }
+      .history-header, .scan-card-header { align-items: flex-start; flex-direction: column; }
+      .scan-card-header { padding: 12px; }
+      input { flex: 1 1 100%; width: 100%; min-width: 0; box-sizing: border-box; }
+      .card > form button { width: 100%; }
+      .asset-table, .asset-table tbody, .asset-table tr, .asset-table td { display: block; width: 100%; box-sizing: border-box; }
+      .asset-table thead { display: none; }
+      .asset-table tr { padding: 10px 0; border-bottom: 1px solid #334155; }
+      .asset-table td { display: grid; grid-template-columns: minmax(92px, 34%) minmax(0, 1fr); gap: 10px; align-items: center; padding: 7px 8px; border: 0; overflow-wrap: anywhere; }
+      .asset-table td::before { content: attr(data-label); color: #94a3b8; font-size: .72rem; font-weight: 700; text-transform: uppercase; }
+      .asset-table td .badge { justify-self: start; white-space: nowrap; }
+      .asset-table td:last-child { display: block; }
+      .asset-table td:last-child::before { display: block; margin-bottom: 6px; }
+      .asset-table .scan-form, .asset-table .scan-form button { display: block; width: 100%; box-sizing: border-box; }
+      .scan-card { margin: 18px 0; }
+      .findings-table, .findings-table tbody, .findings-table tr { display: block; width: 100%; }
+      .findings-table thead { display: none; }
+      .findings-table tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-bottom: 1px solid #475569; padding: 8px; gap: 4px 10px; }
+      .findings-table td { display: flex; flex-direction: column; min-width: 0; gap: 4px; padding: 7px 4px; border: 0; overflow-wrap: anywhere; }
+      .findings-table td::before { content: attr(data-label); color: #94a3b8; font-size: .68rem; font-weight: 700; text-transform: uppercase; }
+      .findings-table td:last-child { grid-column: 1 / -1; }
+      .findings-table td[colspan] { display: block; grid-column: 1 / -1; }
+      .findings-table td[colspan]::before { content: none; }
+      .table-scroll { overflow-x: visible; }
+      .scan-meta { gap: 8px 12px; }
+      .scan-card form button { width: 100%; }
+    }
+    @media (max-width: 420px) {
+      body { padding: 8px; }
+      .card { padding: 12px; border-radius: 10px; }
+      .scan-card { border-left-width: 4px; }
+      .scan-meta { flex-direction: column; align-items: flex-start; }
+      button { max-width: 100%; }
+    }
+    .delete-button { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; padding: 8px; margin: 0; background: transparent; color: #f87171; border: none; }
+    .delete-button:hover { background: transparent; color: #ef4444; }
+    .delete-button svg { width: 18px; height: 18px; }
+    .delete-button:focus-visible { outline: 2px solid #fecaca; outline-offset: 2px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #334155; }
+    th { color: #94a3b8; font-size: 0.85rem; text-transform: uppercase; }
+    .badge { padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; }
+    .High { background: #7f1d1d; color: #fecaca; }
+    .Medium { background: #78350f; color: #fde68a; }
+    .Low { background: #14532d; color: #bbf7d0; }
+    .NEW_PORT { background: #991b1b; color: #fff; }
+    .CLOSED_PORT { background: #334155; color: #cbd5e1; }
+    .MODIFIED { background: #854d0e; color: #fef08a; }
+    .BASELINE { background: #1e3a8a; color: #bfdbfe; }
+    .UNCHANGED { background: #334155; color: #e2e8f0; }
+    .alert { padding: 12px; border-radius: 8px; margin-bottom: 16px; background: #1e3a8a; color: #dbeafe; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h1>Network Security Assessment Dashboard</h1>
+  {% with messages = get_flashed_messages() %}
+    {% if messages %}
+      {% for msg in messages %}<div class="alert">{{ msg }}</div>{% endfor %}
+    {% endif %}
+  {% endwith %}
+
+  <section class="kpi-grid" aria-label="Ringkasan eksekutif">
+    <article class="kpi-card blue">
+      <div class="kpi-title"><span class="kpi-icon" aria-hidden="true">▣</span>Total Aset Terdaftar</div>
+      <div class="kpi-value" id="kpi-total-assets">{{ summary.total_assets }}</div>
+      <div class="kpi-subtext"><span id="kpi-baseline-assets">{{ summary.baseline_assets }}</span> Baseline Terkunci · <span id="kpi-unbaselined-assets">{{ summary.unbaselined_assets }}</span> Belum</div>
+    </article>
+    <article class="kpi-card emerald">
+      <div class="kpi-title"><span class="kpi-icon" aria-hidden="true">✓</span>Aset Kondisi Aman</div>
+      <div class="kpi-value" id="kpi-safe-assets">{{ summary.safe_assets }}</div>
+      <div class="kpi-subtext">Konsisten dengan baseline, tanpa risiko High</div>
+    </article>
+    <article class="kpi-card {{ summary.drift_tone }}" id="kpi-drift-card">
+      <div class="kpi-title"><span class="kpi-icon" aria-hidden="true">↗</span>Peringatan Perubahan</div>
+      <div class="kpi-value" id="kpi-drift-assets">{{ summary.drift_assets }}</div>
+      <div class="kpi-subtext">Aset dengan drift terhadap baseline</div>
+    </article>
+    <article class="kpi-card {{ summary.high_tone }}" id="kpi-high-card">
+      <div class="kpi-title"><span class="kpi-icon" aria-hidden="true">!</span>Port Risiko Tinggi</div>
+      <div class="kpi-value" id="kpi-high-ports">{{ summary.high_risk_ports }}</div>
+      <div class="kpi-subtext">Dari scan terakhir tiap aset</div>
+    </article>
+  </section>
+
+  <div class="card">
+    <h2>1. Registrasi Aset Terotorisasi (Whitelist)</h2>
+    <form action="/add_target" method="POST" style="display:flex; gap:10px; flex-wrap:wrap;">
+      <input type="text" name="asset_name" placeholder="Nama Aset (mis. Server Web)" required>
+      <input type="text" name="target_ip" placeholder="IP / Host (mis. 127.0.0.1)" required>
+      <input type="text" name="approval_ref" placeholder="No. Surat Izin / Tiket" required>
+      <button type="submit">Tambah ke Whitelist</button>
+    </form>
+
+      <div class="table-scroll"><table class="asset-table">
+      <thead><tr><th>Nama Aset</th><th>Target IP / Host</th><th>Referensi Izin</th><th>Baseline</th><th>Aksi</th></tr></thead>
+      <tbody>
+        {% for t in targets %}
+        <tr>
+          <td data-label="Nama Aset">{{ t.asset_name }}</td>
+          <td data-label="Target IP / Host"><code>{{ t.target_ip }}</code></td>
+          <td data-label="Referensi Izin">{{ t.approval_ref }}</td>
+          <td data-label="Baseline">{% if baselines.get(t.target_ip) %}<span class="badge BASELINE">Terkunci · Scan #{{ baselines.get(t.target_ip) }}</span>{% else %}<span style="color:#fbbf24">Belum ditetapkan</span>{% endif %}</td>
+          <td data-label="Aksi">
+            <form action="/scan" method="POST" class="scan-form" style="display:inline-block; margin:0;">
+              <input type="hidden" name="target_ip" value="{{ t.target_ip }}">
+              <button type="submit">Mulai Scan Nmap</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table></div>
+  </div>
+
+  <div class="card">
+    <h2>2. Hasil Pemindaian, Analisis Risiko & Deteksi Perubahan</h2>
+    <p><a href="{{ url_for('export_csv') }}" style="color:#7dd3fc">Unduh laporan CSV</a></p>
+    {% for h in history %}
+    <article class="scan-card">
+      <div class="scan-card-header">
+        <div class="scan-meta">
+          <strong>{{ h.target_ip }}</strong>
+          <span>Waktu: {{ h.scanned_at }}</span>
+          <span>Durasi: {{ h.duration }}s</span>
+          <span class="badge BASELINE">Scan #{{ h.id }}</span>
+        </div>
+        <form action="{{ url_for('rebaseline', scan_id=h.id) }}" method="POST" style="margin:0;" onsubmit="return confirm('Tetapkan hasil scan ini sebagai baseline resmi aset?');">
+          <button type="submit">Jadikan Baseline Baru</button>
+        </form>
+      </div>
+      <div class="table-scroll"><table class="findings-table" style="margin:0;">
+        <thead><tr><th>Port</th><th>Layanan</th><th>Produk & Versi</th><th>Risiko</th><th>Status Perubahan</th><th>Catatan</th></tr></thead>
+        <tbody>
+          {% if h.findings %}
+            {% for f in h.findings %}
+            <tr>
+              <td data-label="Port"><code>{{ f.port }}</code></td>
+              <td data-label="Layanan">{{ f.service }}</td>
+              <td data-label="Produk & Versi">{{ f.product }}</td>
+              <td data-label="Risiko"><span class="badge {{ f.risk_level }}">{{ f.risk_level }}</span></td>
+              <td data-label="Status Perubahan"><span class="badge {{ f.diff_status }}">{{ f.diff_status }}</span></td>
+              <td data-label="Catatan" style="font-size:0.85rem; color:#cbd5e1;">{{ f.risk_note }}</td>
+            </tr>
+            {% endfor %}
+          {% else %}
+            <tr><td colspan="6" style="color:#94a3b8;">Tidak ada port terbuka pada pemindaian cepat ini.</td></tr>
+          {% endif %}
+        </tbody>
+      </table></div>
+    </article>
+    {% endfor %}
+  </div>
+</div>
+<script>
+  async function refreshSummary() {
+    try {
+      const response = await fetch('{{ url_for("api_summary") }}', { headers: { 'Accept': 'application/json' } });
+      if (!response.ok) return;
+      const data = await response.json();
+      document.getElementById('kpi-total-assets').textContent = data.total_assets;
+      document.getElementById('kpi-baseline-assets').textContent = data.baseline_assets;
+      document.getElementById('kpi-unbaselined-assets').textContent = data.unbaselined_assets;
+      document.getElementById('kpi-safe-assets').textContent = data.safe_assets;
+      document.getElementById('kpi-drift-assets').textContent = data.drift_assets;
+      document.getElementById('kpi-high-ports').textContent = data.high_risk_ports;
+      const driftCard = document.getElementById('kpi-drift-card');
+      driftCard.classList.remove('warning', 'neutral');
+      driftCard.classList.add(data.drift_tone);
+      const highCard = document.getElementById('kpi-high-card');
+      highCard.classList.remove('danger', 'safe');
+      highCard.classList.add(data.high_tone);
+    } catch (error) {
+      console.warn('Ringkasan KPI belum dapat diperbarui.', error);
+    }
+  }
+  refreshSummary();
+
+  document.querySelectorAll('.scan-form').forEach((form) => {
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const button = form.querySelector('button');
+      button.disabled = true;
+      button.textContent = 'Memindai…';
+      try {
+        await fetch(form.action, { method: 'POST', body: new FormData(form) });
+        await refreshSummary();
+        window.location.reload();
+      } catch (error) {
+        button.disabled = false;
+        button.textContent = 'Mulai Scan Nmap';
+        alert('Pemindaian gagal terhubung ke server.');
+      }
+    });
+  });
+</script>
+</body>
+</html>

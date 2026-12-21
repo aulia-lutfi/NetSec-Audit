@@ -25,6 +25,15 @@
     button { background: #0284c7; border: none; cursor: pointer; font-weight: 600; }
     button:hover { background: #0369a1; }
     .history-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .scan-history-toolbar { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin:10px 0 14px; }
+    .history-filter { display:flex; align-items:center; flex-wrap:wrap; gap:10px; }
+    .history-filter label { color:#cbd5e1; font-size:.92rem; }
+    #history-range { appearance:none; -webkit-appearance:none; min-height:40px; padding:8px 34px 8px 12px; border:1px solid #334155; border-radius:8px; background-color:#0f172a; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 11px center; color:#e2e8f0; font:inherit; cursor:pointer; transition:border-color .15s ease, box-shadow .15s ease; }
+    #history-range option { background:#0f172a; color:#e2e8f0; }
+    #history-range:hover, #history-range:focus { border-color:#38bdf8; outline:none; }
+    #history-range:focus-visible { box-shadow:0 0 0 3px rgba(56,189,248,.2); }
+    .csv-download-button { display:inline-flex; align-items:center; justify-content:center; min-height:40px; box-sizing:border-box; padding:8px 12px; border:1px solid #475569; border-radius:8px; background:transparent; color:#bae6fd; text-decoration:none; font-size:.92rem; font-weight:600; transition:background-color .15s ease, border-color .15s ease, color .15s ease; }
+    .csv-download-button:hover { border-color:#38bdf8; background:rgba(56,189,248,.1); color:#e0f2fe; }
     .scan-card { background: #111827; border: 2px solid #475569; border-left: 6px solid #38bdf8; border-radius: 14px; padding: 0; margin: 26px 0; overflow: hidden; box-shadow: 0 8px 22px rgba(0,0,0,.28); }
     .scan-card-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 18px; background: #26364c; border-bottom: 1px solid #475569; }
     .scan-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; color: #cbd5e1; font-size: .92rem; }
@@ -51,9 +60,11 @@
       .asset-table td { display: grid; grid-template-columns: minmax(92px, 34%) minmax(0, 1fr); gap: 10px; align-items: center; padding: 7px 8px; border: 0; overflow-wrap: anywhere; }
       .asset-table td::before { content: attr(data-label); color: #94a3b8; font-size: .72rem; font-weight: 700; text-transform: uppercase; }
       .asset-table td .badge { justify-self: start; white-space: nowrap; }
-      .asset-table td:last-child { display: block; }
+      .asset-table td:last-child { display: grid; }
       .asset-table td:last-child::before { display: block; margin-bottom: 6px; }
-      .asset-table .scan-form, .asset-table .scan-form button { display: block; width: 100%; box-sizing: border-box; }
+      .asset-table .asset-row-actions .scan-form,
+      .asset-table .asset-row-actions .scan-form button { display: inline-block; width: auto; box-sizing: border-box; }
+      .asset-table td[data-label="Baseline"] { overflow-x: auto; }
       .scan-card { margin: 18px 0; }
       .findings-table, .findings-table tbody, .findings-table tr { display: block; width: 100%; }
       .findings-table thead { display: none; }
@@ -77,6 +88,89 @@
     .delete-button { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; padding: 8px; margin: 0; background: transparent; color: #f87171; border: none; }
     .delete-button:hover { background: transparent; color: #ef4444; }
     .delete-button svg { width: 18px; height: 18px; }
+    .asset-controls h2 { margin:0; }
+    .asset-toolbar { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:nowrap; min-width:0; margin-top:18px; }
+    .bulk-actions { display:flex; flex-wrap:wrap; gap:8px; }
+    .network-tabs { display:inline-flex; align-items:center; gap:3px; flex:0 0 auto; max-width:100%; padding:4px; border:1px solid #334155; border-radius:999px; background:#0f172a; font-size:13px; }
+    .network-tabs a { display:inline-flex; align-items:center; gap:7px; color:#cbd5e1; border:1px solid transparent; border-radius:999px; padding:6px 10px; text-decoration:none; white-space:nowrap; }
+    .network-tabs a.active { color:#fff; background:#075985; border-color:#0284c7; }
+    .network-subnet { display:inline-block; max-width:190px; overflow:hidden; text-overflow:ellipsis; vertical-align:middle; color:#bae6fd; background:#0c4a6e; border-radius:999px; padding:2px 6px; font-size:11px; }
+    .asset-actions { display:flex; flex:0 1 auto; flex-wrap:nowrap; align-items:center; justify-content:flex-end; gap:6px; min-width:0; margin-left:auto; }
+    .asset-actions button { height:40px; box-sizing:border-box; padding:8px 10px; font-size:.8rem; font-weight:600; white-space:nowrap; }
+    .bulk-actions { display:flex; flex:0 0 auto; flex-wrap:nowrap; gap:6px; }
+    .asset-actions > form { margin:0; }
+    .discovery-panel { display:flex; align-items:end; gap:10px; flex-wrap:wrap; margin:14px 0 4px; padding:14px 16px; border:1px solid #334155; border-radius:10px; background:#172337; }
+    .discovery-panel label { display:flex; align-items:center; gap:6px; color:#cbd5e1; font-size:.84rem; }
+    .discovery-panel input { width:min(320px,100%); }
+    .discovery-help { width:100%; margin:0; color:#94a3b8; font-size:.78rem; }
+    .info-tip { display:inline-grid; place-items:center; width:17px; height:17px; border:1px solid #64748b; border-radius:50%; color:#bae6fd; font-size:11px; cursor:help; }
+    .modal-dialog { width:min(440px,calc(100% - 32px)); border:1px solid #334155; border-radius:14px; padding:22px; color:#e2e8f0; background:#1e293b; box-shadow:0 24px 70px #0009; }
+    .modal-dialog::backdrop { background:#020617bb; backdrop-filter:blur(3px); }
+    .modal-dialog h3 { margin:0 0 6px; color:#38bdf8; }
+    .automation-modal { width:min(540px,calc(100% - 32px)); max-height:86vh; overflow:auto; box-sizing:border-box; }
+    .modal-header { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:16px; }
+    .modal-header h3 { margin:0; }
+    .modal-close { width:34px; height:34px; padding:0; color:#cbd5e1; background:transparent; font-size:1.5rem; line-height:1; }
+    .modal-close:hover { background:#334155; }
+    .automation-section { padding:14px 0; border-top:1px solid #334155; }
+    .automation-section h4 { margin:0 0 5px; color:#e2e8f0; font-size:.94rem; }
+    .automation-section p { margin:0 0 12px; color:#94a3b8; font-size:.82rem; }
+    .automation-section label:not(.inline-checkbox) { display:grid; gap:6px; color:#cbd5e1; font-size:.84rem; }
+    .automation-section select, .automation-section input { width:100%; box-sizing:border-box; min-height:40px; }
+    .automation-section input[type="checkbox"] { width:auto; min-height:auto; }
+    .scan-time-slots { display:grid; gap:8px; }
+    .scan-time-row { display:grid; grid-template-columns:minmax(0,1fr) 40px; align-items:end; gap:8px; }
+    .scan-time-row label { display:grid; gap:6px; color:#cbd5e1; font-size:.84rem; }
+    .scan-time-row .remove-scan-time { width:40px; height:40px; padding:0; font-size:1.35rem; line-height:1; }
+    .inline-checkbox { display:flex !important; grid-column:1/-1; flex-direction:row !important; align-items:center; gap:8px !important; }
+    .inline-checkbox input { width:16px !important; min-height:16px !important; }
+    .modal-footer { display:flex; justify-content:flex-end; gap:8px; padding-top:14px; border-top:1px solid #334155; }
+    .automation-message { min-height:1.2em; color:#7dd3fc; font-size:.8rem; margin:8px 0 0; }
+    .modal-form { display:grid; gap:12px; margin-top:18px; }
+    .modal-form label { display:grid; gap:6px; color:#cbd5e1; font-size:.88rem; }
+    .modal-form input { width:100%; box-sizing:border-box; }
+    .modal-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:4px; }
+    .modal-actions .secondary-button { background:#334155; }
+    .asset-name-line { display:inline-flex; align-items:center; gap:3px; min-width:0; max-width:100%; }
+    .asset-name { min-width:0; font-weight:650; overflow-wrap:anywhere; }
+    .vendor-note { display:block; color:#94a3b8; font-size:.78rem; margin-top:3px; }
+    .icon-button { padding:4px 8px; margin-left:4px; background:transparent; color:#7dd3fc; }
+    .asset-row-actions { display:flex; align-items:center; gap:.75rem; white-space:nowrap; }
+    .asset-table th, .asset-table td { vertical-align:middle; }
+    .asset-table tbody tr { height:64px; }
+    .asset-table td[data-label="Baseline"] { min-width:220px; }
+    .asset-table .badge.BASELINE, .asset-table .subnet-badge { white-space:nowrap; }
+    .secondary-button { background:#334155; border:1px solid #475569; }
+    .secondary-button:hover { background:#475569; }
+    .automation-toggle { display:inline-flex; align-items:center; gap:7px; }
+    .automation-dot { color:#4ade80; font-size:.8rem; }
+    [hidden] { display:none !important; }
+    @media (max-width:760px) {
+      .asset-toolbar { align-items:stretch; flex-direction:column; gap:14px; }
+      .network-tabs { align-self:flex-start; max-width:100%; }
+      .asset-actions { width:100%; justify-content:flex-start; margin-left:0; }
+      .discovery-panel input { width:100%; flex:1 1 220px; }
+      .bulk-actions { width:100%; }
+      .bulk-actions button { flex:1 1 200px; }
+    }
+    @media (min-width:761px) and (max-width:1100px) {
+      .asset-toolbar { flex-wrap:wrap; }
+      .asset-actions { flex:1 1 100%; justify-content:flex-start; margin-left:0; }
+    }
+    @media (max-width:420px) {
+      .modal-footer { flex-direction:column-reverse; }
+      .modal-footer button { width:100%; }
+      .network-tabs { width:100%; box-sizing:border-box; }
+      .network-tabs a { flex:1; justify-content:center; padding:7px 6px; font-size:12px; }
+      .network-subnet { font-size:10px; }
+      .asset-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; width:100%; justify-content:flex-start; margin-left:0; }
+      .asset-actions > button, .asset-actions > form, .asset-actions > form button, .bulk-actions, .bulk-actions button { width:100%; box-sizing:border-box; }
+      .discovery-panel { align-items:stretch; }
+      .discovery-panel button { width:100%; }
+      .modal-actions { flex-direction:column-reverse; }
+      .modal-actions button { width:100%; }
+    }
+    .subnet-badge { display:inline-block; color:#bae6fd; background:#0c4a6e; border-radius:999px; padding:3px 8px; font-size:.76rem; }
     .delete-button:focus-visible { outline: 2px solid #fecaca; outline-offset: 2px; }
     table { width: 100%; border-collapse: collapse; margin-top: 12px; }
     th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #334155; }
@@ -91,13 +185,60 @@
     .BASELINE { background: #1e3a8a; color: #bfdbfe; }
     .UNCHANGED { background: #334155; color: #e2e8f0; }
     .alert { padding: 12px; border-radius: 8px; margin-bottom: 16px; background: #1e3a8a; color: #dbeafe; }
+    .ids-status { display:inline-flex; align-items:center; gap:7px; padding:6px 10px; border-radius:999px; margin:4px 0 12px; font-size:.82rem; font-weight:700; background:#334155; color:#cbd5e1; }
+    .ids-status.active { background:#064e3b; color:#a7f3d0; }
+    .ids-status.inactive { background:#7f1d1d; color:#fecaca; }
+    .ids-status { padding:7px 10px 7px 12px; width:max-content; max-width:100%; }
+    .ids-indicator { width:9px; height:9px; border-radius:50%; background:#94a3b8; box-shadow:0 0 0 3px #64748b33; }
+    .ids-status.active .ids-indicator { background:#4ade80; box-shadow:0 0 9px #4ade80aa; }
+    .ids-switch { width:46px; height:26px; padding:3px; margin-left:5px; border-radius:999px; background:#475569; border:1px solid #64748b; transition:background .18s ease; }
+    .ids-switch[aria-checked="true"] { background:#059669; }
+    .ids-switch span { display:block; width:18px; height:18px; border-radius:50%; background:#f8fafc; transition:transform .18s ease; }
+    .ids-switch[aria-checked="true"] span { transform:translateX(20px); }
+    .ids-capture-error { padding:9px 12px; margin:0 0 14px; background:#451a1a; border:1px solid #7f1d1d; border-radius:8px; color:#fecaca; font-size:.84rem; }
+    .threat-card { border:1px solid #7f1d1d; border-left:4px solid #ef4444; border-radius:10px; padding:14px; margin:10px 0; background:#271923; }
+    .threat-card header { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:8px; }
+    .threat-card p { margin:6px 0; color:#cbd5e1; }
+    .threat-actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+    .threat-actions button { padding:7px 10px; font-size:.8rem; }
     .loading-indicator { display: none; color: #7dd3fc; margin: 12px 0 0; }
     button:disabled { opacity: .65; cursor: wait; }
+    .scan-spinner { display:inline-block; width:13px; height:13px; margin-right:7px; border:2px solid #ffffff66; border-top-color:#fff; border-radius:50%; vertical-align:-2px; animation:scan-spin .7s linear infinite; }
+    @keyframes scan-spin { to { transform:rotate(360deg); } }
+    .ai-fab { position:fixed; z-index:80; right:24px; bottom:24px; border-radius:999px; padding:13px 18px; box-shadow:0 10px 30px #0008; }
+    .ai-drawer { position:fixed; z-index:100; inset:0 0 0 auto; width:min(440px,100%); height:100dvh; display:flex; flex-direction:column; background:#0f172a; border-left:1px solid #334155; box-shadow:-16px 0 50px #0008; transform:translateX(105%); transition:transform .22s ease; }
+    .ai-drawer.open { transform:translateX(0); }
+    .ai-drawer[hidden] { display:none; }
+    .ai-drawer-header { display:flex; justify-content:space-between; align-items:center; padding:17px 18px; background:#1e293b; border-bottom:1px solid #334155; }
+    .ai-drawer-header h2 { margin:0; font-size:1.05rem; }
+    .ai-chat-messages { flex:1; overflow:auto; padding:14px; display:flex; flex-direction:column; gap:12px; }
+    .ai-message { max-width:92%; padding:11px 13px; border:1px solid #334155; border-radius:12px; background:#1e293b; color:#e2e8f0; line-height:1.5; overflow-wrap:anywhere; }
+    .ai-message.user { align-self:flex-end; background:#0c4a6e; border-color:#0369a1; }
+    .ai-message.assistant { align-self:flex-start; }
+    .ai-message pre { white-space:pre-wrap; overflow-wrap:anywhere; background:#020617; padding:10px; border-radius:8px; color:#bae6fd; }
+    .ai-message code { font-family:ui-monospace,monospace; }
+    .ai-message .ai-code-copy { margin-top:6px; padding:6px 9px; font-size:.75rem; }
+    .ai-chat-footer { padding:12px; border-top:1px solid #334155; background:#111827; }
+    .ai-quick-prompts { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; }
+    .ai-quick-prompts button { padding:7px 9px; background:#334155; font-size:.75rem; }
+    .ai-chat-form { display:flex; align-items:flex-end; gap:.5rem; }
+    .ai-chat-form textarea { box-sizing:border-box; height:42px; min-height:42px; max-height:110px; flex:1; resize:none; overflow-y:auto; padding:9px 12px; border-radius:8px; border:1px solid #334155; background:#0f172a; color:#fff; font:inherit; line-height:22px; }
+    .ai-chat-form #ai-send { box-sizing:border-box; height:42px; flex:0 0 auto; }
+    .ai-provider-note { margin:8px 0 0; font-size:.72rem; color:#94a3b8; }
+    @media (max-width:600px) { .ai-fab { right:14px; bottom:14px; } .ai-drawer { width:100%; border-left:0; } }
   </style>
 </head>
 <body>
 <div class="container">
   <h1>Network Security Assessment Dashboard</h1>
+  <div id="ids-status" class="ids-status {{ 'active' if ids_status.active else 'inactive' }}" role="status">
+    <span class="ids-indicator" aria-hidden="true"></span><span id="ids-status-label">IDS Sensor: {{ 'Aktif' if ids_status.active else 'Nonaktif' }}</span>
+    <button type="button" class="ids-switch" id="ids-toggle" role="switch" aria-label="Aktifkan atau nonaktifkan IDS" aria-checked="{{ 'true' if ids_status.active else 'false' }}"><span></span></button>
+  </div>
+  <div id="ids-capture-error" class="ids-capture-error" {% if ids_status.active or 'hak akses' not in ids_status.message|lower and 'permission' not in ids_status.message|lower %}hidden{% endif %}>
+    <span id="ids-capture-error-text">Izin packet capture ditolak. Jalankan server dengan:</span>
+    <button type="button" id="copy-ids-start-command" class="secondary-button" data-command="sudo .venv/bin/python app.py">Salin <code>sudo .venv/bin/python app.py</code></button>
+  </div>
   {% with messages = get_flashed_messages() %}
     {% if messages %}
       {% for msg in messages %}<div class="alert">{{ msg }}</div>{% endfor %}
@@ -128,35 +269,130 @@
   </section>
 
   <div class="card">
-    <h2>1. Manajemen Aset</h2>
-    <form action="{{ url_for('auto_discover') }}" method="POST" id="auto-discover-form" style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:18px;">
-      <label for="discovery-subnet">Subnet jaringan (opsional)</label>
+    <div class="asset-controls">
+      <h2>1. Manajemen Aset</h2>
+    </div>
+    <div class="asset-toolbar">
+      <nav class="network-tabs" aria-label="Filter jaringan">
+        <a class="{{ 'active' if not show_all else '' }}" href="{{ url_for('index') }}" title="{{ network_context.label }}">Jaringan Aktif <span class="network-subnet">{{ network_context.label }}</span></a>
+        <a class="{{ 'active' if show_all else '' }}" href="{{ url_for('index', network='all') }}">Semua Riwayat</a>
+      </nav>
+      <div class="asset-actions">
+        <button type="button" id="open-add-asset" class="secondary-button">+ Tambah Manual</button>
+        <button type="button" id="toggle-discovery" class="secondary-button" aria-expanded="false" aria-controls="auto-discover-form">+ Auto-Discover</button>
+        <button type="button" id="automation-toggle" class="secondary-button automation-toggle" aria-expanded="false" aria-controls="automation-modal">
+          <span id="automation-active-indicator" class="automation-dot" {% if not settings.automation_active %}hidden{% endif %}>●</span>Otomatisasi &amp; Alert
+        </button>
+        <div class="bulk-actions">
+          <button type="button" id="scan-all-button">Scan Semua Aset</button>
+        </div>
+      </div>
+    </div>
+    <dialog id="automation-modal" class="modal-dialog automation-modal" aria-labelledby="automation-modal-title">
+      <div class="modal-header">
+        <h3 id="automation-modal-title">Otomatisasi &amp; Alert</h3>
+        <button type="button" id="automation-close" class="modal-close" aria-label="Tutup">×</button>
+      </div>
+      <form id="automation-form" action="{{ url_for('save_automation') }}" method="POST">
+        <section class="automation-section">
+          <h4>Jadwal Scan Otomatis</h4>
+          <p>Scan hanya berjalan pada subnet aktif server.</p>
+          <label style="display:flex!important;align-items:center;gap:9px">
+            <input id="scan-schedule-enabled" type="checkbox" name="scan_schedule_enabled" value="1" {{ 'checked' if settings.scan_interval != 'off' else '' }}>
+            Aktifkan scan otomatis harian
+          </label>
+          <div id="custom-schedule-fields" style="margin-top:12px" {{ '' if settings.scan_interval != 'off' else 'hidden' }}>
+            <div id="scan-time-slots" class="scan-time-slots">
+              {% for scan_time in settings.scan_times %}
+              <div class="scan-time-row">
+                <label>Jam scan<input type="time" name="scan_custom_time" value="{{ scan_time }}"></label>
+                <button type="button" class="remove-scan-time secondary-button" aria-label="Hapus jam scan">×</button>
+              </div>
+              {% endfor %}
+            </div>
+            <button type="button" id="add-scan-time" class="secondary-button" style="margin-top:8px">+ Tambah Jam Scan</button>
+            <p style="margin-top:8px">Scan berjalan setiap hari pada setiap jam terdaftar, mengikuti zona waktu server.</p>
+          </div>
+        </section>
+        <section class="automation-section">
+          <h4>Konfigurasi Sensor IDS (Enterprise / SPAN)</h4>
+          <p>Untuk trafik SPAN, pilih interface yang menerima salinan paket. Sensor berjalan dalam promiscuous mode.</p>
+          <label>Interface Sensor
+            <select name="ids_interface">
+              <option value="" {{ 'selected' if not settings.ids_interface else '' }}>Auto (interface default)</option>
+              {% for interface in ids_interfaces %}
+              <option value="{{ interface }}" {{ 'selected' if settings.ids_interface == interface else '' }}>{{ interface }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label style="margin-top:10px">Trusted IP / Whitelist
+            <input type="text" name="ids_whitelist" value="{{ settings.ids_whitelist }}" placeholder="192.168.1.1, 10.10.10.5">
+          </label>
+        </section>
+        <div class="modal-footer">
+          <button type="button" id="automation-cancel" class="secondary-button">Batal</button>
+          <button type="submit">Simpan Pengaturan</button>
+        </div>
+      </form>
+      <p id="automation-message" class="automation-message" role="status" aria-live="polite"></p>
+    </dialog>
+    <p id="bulk-scan-status" class="loading-indicator" role="status" aria-live="polite"></p>
+    <form action="{{ url_for('auto_discover') }}" method="POST" id="auto-discover-form" class="discovery-panel" hidden>
+      <label for="discovery-subnet">Subnet jaringan (opsional) <span class="info-tip" title="Kosongkan untuk memakai subnet privat aktif yang terdeteksi otomatis. Maksimal 4096 alamat IPv4 privat." aria-label="Info subnet">i</span></label>
       <input type="text" id="discovery-subnet" name="subnet" value="{{ default_subnet }}" placeholder="192.168.1.0/24" aria-describedby="subnet-help">
-      <button type="submit" id="discover-button">Deteksi Aset Penting Otomatis (Auto-Discover)</button>
-      <p id="subnet-help" style="width:100%; margin:0; color:#94a3b8; font-size:.85rem;">Kosongkan untuk memakai subnet privat aktif yang terdeteksi otomatis. Discovery dibatasi ke IPv4 privat hingga 4096 alamat.</p>
+      <input type="hidden" name="ignore_randomized_mac_present" value="1">
+      <label style="display:flex!important;align-items:center;gap:9px;margin:10px 0">
+        <input type="checkbox" name="ignore_randomized_mac" value="1" checked>
+        Abaikan MAC randomized / vendor tidak terdaftar (mode infrastruktur)
+      </label>
+      <button type="submit" id="discover-button">Mulai Deteksi</button>
+      <p id="subnet-help" class="discovery-help">Laptop sensor otomatis dikecualikan. Hanya jaringan IPv4 privat hingga 4096 alamat yang dapat dipindai.</p>
     </form>
     <p id="discovery-status" class="loading-indicator" role="status" aria-live="polite"></p>
-    <h3>Tambah aset manual</h3>
-    <form action="/add_target" method="POST" style="display:flex; gap:10px; flex-wrap:wrap;">
-      <input type="text" name="asset_name" placeholder="Nama Aset (mis. Server Web)" required>
-      <input type="text" name="target_ip" placeholder="IP / Host (mis. 127.0.0.1)" required>
-      <button type="submit">Tambah Aset</button>
-    </form>
+
+    <dialog class="modal-dialog" id="add-asset-dialog" aria-labelledby="add-asset-title">
+      <h3 id="add-asset-title">Tambah Aset Manual</h3>
+      <p style="margin:0;color:#94a3b8;font-size:.88rem;">Daftarkan aset yang Anda berwenang untuk pindai.</p>
+      <form action="{{ url_for('add_target') }}" method="POST" class="modal-form">
+        <label>Nama Aset
+          <input type="text" name="asset_name" placeholder="Mis. Server Web" maxlength="120" required>
+        </label>
+        <label>IP / Host
+          <input type="text" name="target_ip" placeholder="Mis. 192.168.1.10" required>
+        </label>
+        <div class="modal-actions">
+          <button type="button" id="cancel-add-asset" class="secondary-button">Batal</button>
+          <button type="submit">Tambah Aset</button>
+        </div>
+      </form>
+    </dialog>
 
       <div class="table-scroll"><table class="asset-table">
-      <thead><tr><th>Nama Aset</th><th>Target IP / Host</th><th>Baseline</th><th>Aksi</th></tr></thead>
+      <thead><tr><th>Nama Aset</th><th>Target IP / Host</th>{% if show_all %}<th>Subnet</th>{% endif %}<th>Baseline</th><th>Aksi</th></tr></thead>
       <tbody>
         {% for t in targets %}
         <tr>
-          <td data-label="Nama Aset">{{ t.asset_name }}</td>
-          <td data-label="Target IP / Host"><code>{{ t.target_ip }}</code></td>
-          <td data-label="Baseline">{% if baselines.get(t.target_ip) %}<span class="badge BASELINE">Terkunci · Scan #{{ baselines.get(t.target_ip) }}</span>{% else %}<span style="color:#fbbf24">Belum ditetapkan</span>{% endif %}</td>
-          <td data-label="Aksi">
+          <td data-label="Nama Aset">
+            <span class="asset-name-line"><span class="asset-name" id="asset-name-{{ loop.index }}">{{ t.asset_name }}</span>
+            <button type="button" class="icon-button rename-button" data-ip="{{ t.target_ip }}" data-fingerprint="{{ t.network_fingerprint }}" data-name="{{ t.asset_name }}" aria-label="Edit nama aset {{ t.target_ip }}" title="Edit Nama">✎</button></span>
+            {% if t.vendor %}<span class="vendor-note">{{ t.target_ip }} · {{ t.vendor }}</span>{% endif %}
+          </td>
+          <td data-label="Target IP / Host"><code>{{ t.target_ip }}</code>{% if show_all %}<div class="vendor-note"><span class="subnet-badge">{{ t.network_label or 'Riwayat Lama / Default' }}</span></div>{% endif %}</td>
+          {% if show_all %}<td data-label="Subnet"><span class="subnet-badge">{{ t.subnet or 'Tidak diketahui' }}</span></td>{% endif %}
+          <td data-label="Baseline">{% if baselines.get(t.target_ip ~ '|' ~ t.network_fingerprint) %}<span class="badge BASELINE">Terkunci · Scan #{{ baselines.get(t.target_ip ~ '|' ~ t.network_fingerprint) }}</span>{% else %}<span style="color:#fbbf24">Belum ditetapkan</span>{% endif %}</td>
+          <td data-label="Aksi"><div class="asset-row-actions">
             <form action="/scan" method="POST" class="scan-form" style="display:inline-block; margin:0;">
               <input type="hidden" name="target_ip" value="{{ t.target_ip }}">
+              <input type="hidden" name="network_fingerprint" value="{{ t.network_fingerprint }}">
               <button type="submit">Mulai Scan Nmap</button>
             </form>
-          </td>
+            <form action="{{ url_for('delete_target') }}" method="POST" style="display:inline-block; margin:0;" onsubmit="return confirm('Hapus aset ini dari daftar aktif? Riwayat audit tetap disimpan.');">
+              <input type="hidden" name="target_ip" value="{{ t.target_ip }}">
+              <input type="hidden" name="network_fingerprint" value="{{ t.network_fingerprint }}">
+              <input type="hidden" name="network" value="{{ 'all' if show_all else 'active' }}">
+              <button type="submit" class="delete-button" aria-label="Hapus aset {{ t.target_ip }}" title="Hapus aset">🗑</button>
+            </form>
+          </div></td>
         </tr>
         {% endfor %}
       </tbody>
@@ -165,19 +401,29 @@
 
   <div class="card">
     <h2>2. Hasil Pemindaian, Analisis Risiko & Deteksi Perubahan</h2>
-    <p><a href="{{ url_for('export_csv') }}" style="color:#7dd3fc">Unduh laporan CSV</a></p>
+    <div class="scan-history-toolbar">
+    <form class="history-filter" method="get">
+      {% if show_all %}<input type="hidden" name="network" value="all">{% endif %}
+      <label for="history-range">Periode riwayat</label>
+      <select id="history-range" name="history" onchange="this.form.submit()">
+        <option value="7d" {{ 'selected' if history_range == '7d' else '' }}>7 Hari Terakhir</option>
+        <option value="30d" {{ 'selected' if history_range == '30d' else '' }}>30 Hari Terakhir</option>
+        <option value="all" {{ 'selected' if history_range == 'all' else '' }}>Semua Riwayat (Arsip)</option>
+      </select>
+    </form>
+    <a class="csv-download-button" href="{{ url_for('export_csv') }}">Unduh laporan CSV</a>
+    </div>
+    <div id="scan-history-list">
     {% for h in history %}
-    <article class="scan-card">
+    <article class="scan-card" data-target-ip="{{ h.target_ip }}" data-scan-id="{{ h.id }}">
       <div class="scan-card-header">
         <div class="scan-meta">
           <strong>{{ h.target_ip }}</strong>
           <span>Waktu: {{ h.scanned_at }}</span>
           <span>Durasi: {{ h.duration }}s</span>
+          {% if show_all %}<span class="subnet-badge">{{ h.subnet or 'Subnet lama' }}</span>{% endif %}
           <span class="badge BASELINE">Scan #{{ h.id }}</span>
         </div>
-        <form action="{{ url_for('rebaseline', scan_id=h.id) }}" method="POST" style="margin:0;" onsubmit="return confirm('Tetapkan hasil scan ini sebagai baseline resmi aset?');">
-          <button type="submit">Jadikan Baseline Baru</button>
-        </form>
       </div>
       <div class="table-scroll"><table class="findings-table" style="margin:0;">
         <thead><tr><th>Port</th><th>Layanan</th><th>Produk & Versi</th><th>Risiko</th><th>Status Perubahan</th><th>Catatan</th></tr></thead>
@@ -194,18 +440,229 @@
             </tr>
             {% endfor %}
           {% else %}
-            <tr><td colspan="6" style="color:#94a3b8;">Tidak ada port terbuka pada pemindaian cepat ini.</td></tr>
+            <tr><td colspan="6" style="color:#94a3b8;">{{ h.metadata.status_note or ('Host ' ~ ('aktif (Up)' if h.metadata.host_state == 'up' else h.metadata.host_state) ~ ' — 0 port terbuka (' ~ (h.metadata.closed_ports|default(0)) ~ ' port closed, ' ~ (h.metadata.filtered_ports|default(0)) ~ ' port filtered oleh firewall target)') }}</td></tr>
           {% endif %}
         </tbody>
       </table></div>
+      <details style="margin:12px 18px 16px;"><summary>Raw Output Nmap (XML)</summary><pre style="white-space:pre-wrap;overflow:auto;max-height:320px;color:#cbd5e1;">{{ h.raw_output }}</pre></details>
     </article>
     {% endfor %}
+    </div>
   </div>
+  <section class="card" aria-labelledby="ids-log-title">
+    <div class="history-header"><h2 id="ids-log-title">Peringatan Dini / Intrusion Log</h2><button type="button" class="secondary-button" id="clear-ids-log">Bersihkan Log</button></div>
+    <div id="ids-alert-list" aria-live="polite">
+      {% for alert in security_alerts %}
+      <article class="threat-card"><header><strong>{{ alert.threat_type }} · {{ alert.severity }}</strong><time>{{ alert.timestamp }} UTC</time></header>
+        <p>Sumber: <code>{{ alert.source_ip }}</code> (MAC: <code>{{ alert.source_mac or 'tidak diketahui' }}</code>) → Target: <code>{{ alert.target_ip or 'tidak diketahui' }}</code> (Port: <code>{{ alert.target_port or 'tidak diketahui' }}</code>)</p>
+        <p>Subnet sumber: {{ alert.subnet }} · {{ alert.description }}</p>
+        <div class="threat-actions">{% if alert.iptables_cmd %}<button type="button" class="copy-block-command" data-command="{{ alert.iptables_cmd }}">Salin Blokir iptables</button>{% endif %}{% if alert.mikrotik_cmd %}<button type="button" class="copy-block-command secondary-button" data-command="{{ alert.mikrotik_cmd }}">Salin Blokir MikroTik</button>{% endif %}</div>
+      </article>
+      {% else %}<p id="ids-empty" style="color:#94a3b8">Belum ada ancaman yang tercatat.</p>{% endfor %}
+    </div>
+  </section>
 </div>
+<button type="button" class="ai-fab" id="ai-open" aria-controls="ai-drawer" aria-expanded="false">✦ Tanya AI Security</button>
+<aside class="ai-drawer" id="ai-drawer" aria-label="AI Security Analyst" hidden>
+  <header class="ai-drawer-header"><div><h2>Tanya Infrastruktur Saya</h2><span id="ai-provider-note" class="ai-provider-note">Jawaban berdasarkan snapshot SQLite subnet aktif.</span></div>
+    <button type="button" class="modal-close" id="ai-close" aria-label="Tutup Tanya AI">×</button></header>
+  <div class="ai-chat-messages" id="ai-chat-messages" aria-live="polite">
+    <div class="ai-message assistant">Halo! Saya bisa merangkum risiko, drift aset, alert IDS, dan hardening berdasarkan data audit lokal.</div>
+  </div>
+  <footer class="ai-chat-footer">
+    <div class="ai-quick-prompts" aria-label="Pertanyaan cepat">
+      <button type="button" data-prompt="Ringkas risiko jaringan saat ini">Ringkas risiko</button>
+      <button type="button" data-prompt="Cek aset yang mengalami drift">Cek drift</button>
+      <button type="button" data-prompt="Beri perintah hardening port berbahaya">Hardening port</button>
+    </div>
+    <form class="ai-chat-form" id="ai-chat-form">
+      <textarea id="ai-chat-input" rows="1" maxlength="3000" placeholder="Tanya tentang aset, port, drift, atau alert…" required></textarea>
+      <button type="submit" id="ai-send">Kirim</button>
+    </form>
+    <p class="ai-provider-note">Snapshot lokal dikirim ke provider yang dikonfigurasi. Jangan masukkan rahasia atau kredensial.</p>
+  </footer>
+</aside>
 <script>
+  const aiDrawer = document.getElementById('ai-drawer');
+  const aiOpenButton = document.getElementById('ai-open');
+  const aiMessages = document.getElementById('ai-chat-messages');
+  const aiInput = document.getElementById('ai-chat-input');
+  const aiChatForm = document.getElementById('ai-chat-form');
+  const aiSendButton = document.getElementById('ai-send');
+  const aiQuickPromptButtons = [...document.querySelectorAll('.ai-quick-prompts button')];
+  let aiIsProcessing = false;
+  const aiHistory = [];
+  function resizeAiInput() {
+    aiInput.style.height = 'auto';
+    aiInput.style.height = Math.min(aiInput.scrollHeight, 110) + 'px';
+  }
+  aiInput.addEventListener('input', resizeAiInput);
+  aiInput.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+      event.preventDefault();
+      if (!aiIsProcessing && aiInput.value.trim() !== '') aiChatForm.requestSubmit();
+    }
+  });
+  const idsToggle = document.getElementById('ids-toggle');
+  const idsStatus = document.getElementById('ids-status');
+  const idsStatusLabel = document.getElementById('ids-status-label');
+  const idsCaptureError = document.getElementById('ids-capture-error');
+  function updateIdsStatus(active) {
+    idsToggle.setAttribute('aria-checked', String(active));
+    idsStatus.classList.toggle('active', active);
+    idsStatus.classList.toggle('inactive', !active);
+    idsStatusLabel.textContent = `IDS Sensor: ${active ? 'Aktif' : 'Nonaktif'}`;
+  }
+  idsToggle.addEventListener('click', async () => {
+    const enable = idsToggle.getAttribute('aria-checked') !== 'true';
+    idsToggle.disabled = true;
+    idsCaptureError.hidden = true;
+    try {
+      const response = await fetch('{{ url_for("api_ids_toggle") }}', {
+        method:'POST', headers:{'Content-Type':'application/json','Accept':'application/json'},
+        body:JSON.stringify({enabled:enable})
+      });
+      const data = await response.json();
+      if (!response.ok || !data.success) throw new Error(data.error || 'Status IDS gagal diperbarui.');
+      updateIdsStatus(data.active);
+    } catch (error) {
+      updateIdsStatus(false);
+      if (enable) {
+        idsCaptureError.hidden = false;
+        document.getElementById('ids-capture-error-text').textContent = error.message;
+      }
+    } finally { idsToggle.disabled = false; }
+  });
+  document.getElementById('copy-ids-start-command').addEventListener('click', async (event) => {
+    const button = event.currentTarget;
+    try { await navigator.clipboard.writeText(button.dataset.command); button.textContent = 'Perintah disalin'; }
+    catch (_) { window.prompt('Salin perintah ini:', button.dataset.command); }
+  });
+  function openAiDrawer(open) {
+    aiDrawer.hidden = false;
+    requestAnimationFrame(() => aiDrawer.classList.toggle('open', open));
+    aiOpenButton.setAttribute('aria-expanded', String(open));
+    if (open) aiInput.focus();
+    else window.setTimeout(() => { aiDrawer.hidden = true; }, 240);
+  }
+  aiOpenButton.addEventListener('click', () => openAiDrawer(true));
+  document.getElementById('ai-close').addEventListener('click', () => openAiDrawer(false));
+  aiQuickPromptButtons.forEach((button) => {
+    button.addEventListener('click', () => {
+      if (aiIsProcessing) return;
+      aiInput.value = button.dataset.prompt;
+      resizeAiInput();
+      aiChatForm.requestSubmit();
+    });
+  });
+  function appendAiMessage(role, content, markdown = false) {
+    const bubble = document.createElement('div'); bubble.className = `ai-message ${role}`;
+    if (!markdown) bubble.textContent = content;
+    else {
+      const parts = content.split(/```(?:[\w+-]+)?\s*\n([\s\S]*?)```/g);
+      parts.forEach((part, index) => {
+        if (index % 2) {
+          const wrap = document.createElement('div');
+          const pre = document.createElement('pre'); const code = document.createElement('code');
+          code.textContent = part.replace(/\n$/, ''); pre.append(code);
+          const copy = document.createElement('button'); copy.type = 'button';
+          copy.className = 'ai-code-copy'; copy.textContent = 'Salin perintah';
+          copy.dataset.command = code.textContent; wrap.append(pre, copy); bubble.append(wrap);
+        } else if (part) {
+          const span = document.createElement('span');
+          const escaped = part.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+          span.innerHTML = escaped.replace(/`([^`]+)`/g, '<code>$1</code>')
+            .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
+          bubble.append(span);
+        }
+      });
+    }
+    aiMessages.append(bubble); aiMessages.scrollTop = aiMessages.scrollHeight; return bubble;
+  }
+  aiMessages.addEventListener('click', async (event) => {
+    const button = event.target.closest('.ai-code-copy'); if (!button) return;
+    try { await navigator.clipboard.writeText(button.dataset.command); button.textContent = 'Tersalin'; }
+    catch (_) { window.prompt('Salin perintah:', button.dataset.command); }
+  });
+  aiChatForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const message = aiInput.value.trim(); if (!message || aiIsProcessing) return;
+    aiIsProcessing = true;
+    appendAiMessage('user', message); aiInput.value = ''; resizeAiInput();
+    aiSendButton.disabled = true;
+    aiQuickPromptButtons.forEach((button) => { button.disabled = true; });
+    const loading = appendAiMessage('assistant', 'Menganalisis snapshot keamanan…');
+    try {
+      const response = await fetch('{{ url_for("api_ai_assistant") }}', {
+        method:'POST', headers:{'Content-Type':'application/json','Accept':'application/json'},
+        body:JSON.stringify({message, history:aiHistory.slice(-12)})
+      });
+      const data = await response.json(); if (!response.ok) throw new Error(data.error || 'AI tidak dapat menjawab.');
+      loading.remove(); appendAiMessage('assistant', data.answer, true);
+      aiHistory.push({role:'user',content:message},{role:'assistant',content:data.answer});
+      document.getElementById('ai-provider-note').textContent =
+        `Provider: ${data.provider} · subnet ${data.snapshot_subnet}${data.diagnostic ? ` · ${data.diagnostic}` : ''}`;
+    } catch (error) {
+      loading.textContent = error.message || 'Terjadi kesalahan saat meminta analisis.';
+    } finally {
+      aiIsProcessing = false;
+      aiSendButton.disabled = false;
+      aiQuickPromptButtons.forEach((button) => { button.disabled = false; });
+      aiInput.focus();
+    }
+  });
+  const idsApiUrl = '{{ url_for("api_security_alerts") }}';
+  function renderIdsAlerts(alerts) {
+    const list = document.getElementById('ids-alert-list');
+    list.replaceChildren();
+    if (!alerts.length) {
+      const empty = document.createElement('p'); empty.id = 'ids-empty'; empty.style.color = '#94a3b8';
+      empty.textContent = 'Belum ada ancaman yang tercatat.'; list.append(empty); return;
+    }
+    for (const alert of alerts) {
+      const card = document.createElement('article'); card.className = 'threat-card';
+      const header = document.createElement('header');
+      const title = document.createElement('strong'); title.textContent = `${alert.threat_type} · ${alert.severity}`;
+      const time = document.createElement('time'); time.textContent = `${alert.timestamp} UTC`; header.append(title, time);
+      const detail = document.createElement('p'); detail.textContent = `Sumber: ${alert.source_ip} (MAC: ${alert.source_mac || 'tidak diketahui'}) → Target: ${alert.target_ip || 'tidak diketahui'} (Port: ${alert.target_port || 'tidak diketahui'})`;
+      const description = document.createElement('p'); description.textContent = alert.description;
+      const actions = document.createElement('div'); actions.className = 'threat-actions';
+      for (const [label, command, secondary] of [
+        ['Salin Blokir iptables', alert.iptables_cmd, false],
+        ['Salin Blokir MikroTik', alert.mikrotik_cmd, true]
+      ].filter(([, command]) => Boolean(command))) {
+        const copy = document.createElement('button'); copy.type = 'button';
+        copy.className = `copy-block-command${secondary ? ' secondary-button' : ''}`;
+        copy.dataset.command = command; copy.textContent = label; actions.append(copy);
+      }
+      card.append(header, detail, description, actions); list.append(card);
+    }
+  }
+  async function refreshIdsAlerts() {
+    try {
+      const response = await fetch(idsApiUrl, {headers:{'Accept':'application/json'}});
+      if (!response.ok) return;
+      const data = await response.json();
+      renderIdsAlerts(data.alerts);
+      updateIdsStatus(data.sensor.active);
+    } catch (_) {}
+  }
+  setInterval(refreshIdsAlerts, 5000);
+  document.getElementById('ids-alert-list').addEventListener('click', async (event) => {
+    const button = event.target.closest('.copy-block-command'); if (!button) return;
+    try { await navigator.clipboard.writeText(button.dataset.command); button.textContent = 'Perintah Disalin'; }
+    catch (_) { window.prompt('Salin perintah ini:', button.dataset.command); }
+  });
+  document.getElementById('clear-ids-log').addEventListener('click', async () => {
+    if (!window.confirm('Hapus seluruh log peringatan dini?')) return;
+    const response = await fetch('{{ url_for("clear_security_alerts") }}', {method:'POST', headers:{'Accept':'application/json'}});
+    if (response.ok) refreshIdsAlerts();
+  });
   async function refreshSummary() {
     try {
-      const response = await fetch('{{ url_for("api_summary") }}', { headers: { 'Accept': 'application/json' } });
+      const summaryUrl = '{{ url_for("api_summary") }}?network={{ "all" if show_all else selected_fingerprint }}';
+      const separator = summaryUrl.includes('?') ? '&' : '?';
+      const response = await fetch(`${summaryUrl}${separator}t=${Date.now()}`, { headers: { 'Accept': 'application/json' } });
       if (!response.ok) return;
       const data = await response.json();
       document.getElementById('kpi-total-assets').textContent = data.total_assets;
@@ -226,7 +683,357 @@
   }
   refreshSummary();
 
+  let pageScanId = Number('{{ page_scan_id }}');
+  let bulkScanActive = false;
+  let scheduledScanActive = false;
+  function insertScanResult(data) {
+    const list = document.getElementById('scan-history-list');
+    const existing = Array.from(list.querySelectorAll('.scan-card')).find((card) => card.dataset.targetIp === data.target_ip);
+    if (existing && Number(existing.dataset.scanId) >= Number(data.scan_id)) return;
+    if (existing) existing.remove();
+    const article = document.createElement('article'); article.className = 'scan-card';
+    article.dataset.targetIp = data.target_ip;
+    article.dataset.scanId = String(data.scan_id);
+    const header = document.createElement('div'); header.className = 'scan-card-header';
+    const meta = document.createElement('div'); meta.className = 'scan-meta';
+    const addMeta = (tag, text, className) => {
+      const node = document.createElement(tag); node.textContent = text;
+      if (className) node.className = className;
+      meta.append(node);
+    };
+    addMeta('strong', data.target_ip);
+    addMeta('span', `Waktu: ${data.scanned_at || ''}`);
+    addMeta('span', `Durasi: ${data.duration ?? '-'}s`);
+    {% if show_all %}addMeta('span', data.subnet || 'Subnet lama', 'subnet-badge');{% endif %}
+    addMeta('span', `Scan #${data.scan_id}`, 'badge BASELINE');
+    header.append(meta); article.append(header);
+    const scroll = document.createElement('div'); scroll.className = 'table-scroll';
+    const table = document.createElement('table'); table.className = 'findings-table'; table.style.margin = '0';
+    const thead = document.createElement('thead'); const headRow = document.createElement('tr');
+    for (const label of ['Port','Layanan','Produk & Versi','Risiko','Status Perubahan','Catatan']) {
+      const th = document.createElement('th'); th.textContent = label; headRow.append(th);
+    }
+    thead.append(headRow); table.append(thead);
+    const tbody = document.createElement('tbody');
+    if (data.findings?.length) {
+      for (const finding of data.findings) {
+        const row = document.createElement('tr');
+        const values = [finding.port, finding.service, finding.product];
+        for (let i=0;i<values.length;i++) {
+          const td = document.createElement('td'); td.dataset.label = ['Port','Layanan','Produk & Versi'][i];
+          td.textContent = values[i] ?? ''; if (i === 0) { const code = document.createElement('code'); code.textContent = values[i] ?? ''; td.replaceChildren(code); }
+          row.append(td);
+        }
+        const risk = document.createElement('td'); risk.dataset.label = 'Risiko';
+        const riskBadge = document.createElement('span'); riskBadge.className = `badge ${finding.risk_level || ''}`; riskBadge.textContent = finding.risk_level || '-'; risk.append(riskBadge); row.append(risk);
+        const change = document.createElement('td'); change.dataset.label = 'Status Perubahan';
+        const changeBadge = document.createElement('span'); changeBadge.className = `badge ${finding.diff_status || ''}`; changeBadge.textContent = finding.diff_status || '-'; change.append(changeBadge); row.append(change);
+        const note = document.createElement('td'); note.dataset.label = 'Catatan'; note.style.fontSize = '.85rem'; note.style.color = '#cbd5e1'; note.textContent = finding.risk_note || ''; row.append(note);
+        tbody.append(row);
+      }
+    } else {
+      const row = document.createElement('tr'); const cell = document.createElement('td');
+      const meta = data.metadata || {};
+      cell.colSpan = 6; cell.style.color = '#94a3b8';
+      cell.textContent = meta.status_note || `Host ${meta.host_state === 'up' ? 'aktif (Up)' : (meta.host_state || 'unknown')} — 0 port terbuka (${meta.closed_ports || 0} port closed, ${meta.filtered_ports || 0} port filtered oleh firewall target)`;
+      row.append(cell); tbody.append(row);
+    }
+    table.append(tbody); scroll.append(table); article.append(scroll);
+    const rawDetails = document.createElement('details'); rawDetails.style.margin = '12px 18px 16px';
+    const rawSummary = document.createElement('summary'); rawSummary.textContent = 'Raw Output Nmap (XML)';
+    const rawPre = document.createElement('pre'); rawPre.style.cssText = 'white-space:pre-wrap;overflow:auto;max-height:320px;color:#cbd5e1;';
+    rawPre.textContent = data.raw_output || '';
+    rawDetails.append(rawSummary, rawPre); article.append(rawDetails);
+    list.prepend(article);
+    const assetForm = Array.from(document.querySelectorAll('.scan-form')).find((form) =>
+      form.querySelector('[name="target_ip"]')?.value === data.target_ip
+    );
+    const baselineCell = assetForm?.closest('tr')?.querySelector('td[data-label="Baseline"]');
+    if (baselineCell && data.baseline_scan_id) {
+      const baselineBadge = document.createElement('span');
+      baselineBadge.className = 'badge BASELINE';
+      baselineBadge.textContent = `Terkunci · Scan #${data.baseline_scan_id}`;
+      baselineCell.replaceChildren(baselineBadge);
+    }
+    pageScanId = Math.max(pageScanId, Number(data.scan_id) || 0);
+  }
+  async function fetchResults() {
+    try {
+      const resultsUrl = '{{ url_for("api_results") }}?network={{ "all" if show_all else selected_fingerprint }}';
+      const separator = resultsUrl.includes('?') ? '&' : '?';
+      const response = await fetch(`${resultsUrl}${separator}t=${Date.now()}`, {headers:{'Accept':'application/json'}});
+      if (!response.ok) return;
+      const data = await response.json();
+      for (const result of data.results || []) insertScanResult(result);
+      await refreshSummary();
+    } catch (error) {
+      console.debug('Hasil scan terbaru belum dapat diperbarui.', error);
+    }
+  }
+  const latestScanUrl = '{{ url_for("api_latest_scan_id") }}?network={{ "all" if show_all else selected_fingerprint }}';
+  window.setInterval(async () => {
+    try {
+      const response = await fetch(latestScanUrl, { headers: { 'Accept': 'application/json' } });
+      if (!response.ok) return;
+      const data = await response.json();
+      if (!bulkScanActive && !scheduledScanActive && Number(data.latest_scan_id) > pageScanId) window.location.reload();
+    } catch (error) {
+      console.debug('Pembaruan riwayat scan otomatis belum tersedia.', error);
+    }
+  }, 8000);
+
+  const addAssetDialog = document.getElementById('add-asset-dialog');
   const discoveryForm = document.getElementById('auto-discover-form');
+  const discoveryToggle = document.getElementById('toggle-discovery');
+  function closeDiscoveryPanel() {
+    discoveryForm.hidden = true;
+    discoveryToggle.setAttribute('aria-expanded', 'false');
+  }
+  document.getElementById('open-add-asset').addEventListener('click', () => {
+    closeDiscoveryPanel();
+    addAssetDialog.showModal();
+  });
+  document.getElementById('cancel-add-asset').addEventListener('click', () => addAssetDialog.close());
+  addAssetDialog.addEventListener('click', (event) => {
+    if (event.target === addAssetDialog) addAssetDialog.close();
+  });
+
+  discoveryToggle.addEventListener('click', () => {
+    const opening = discoveryForm.hidden;
+    discoveryForm.hidden = !opening;
+    discoveryToggle.setAttribute('aria-expanded', String(opening));
+    if (opening) document.getElementById('discovery-subnet').focus();
+  });
+
+  function setScanButtonLoading(button, label) {
+    const spinner = document.createElement('span'); spinner.className = 'scan-spinner'; spinner.setAttribute('aria-hidden', 'true');
+    button.replaceChildren(spinner, document.createTextNode(label)); button.disabled = true;
+  }
+  function resetRowScanButton(button) {
+    button.textContent = 'Mulai Scan Nmap'; button.disabled = false; button.removeAttribute('title');
+  }
+  async function requestAssetScan(form) {
+    const response = await fetch(form.action, {
+      method:'POST', body:new FormData(form), headers:{'Accept':'application/json'}
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'Pemindaian gagal.');
+    return data;
+  }
+
+  const bulkButton = document.getElementById('scan-all-button');
+  if (bulkButton) {
+    bulkButton.addEventListener('click', async () => {
+      const status = document.getElementById('bulk-scan-status');
+      const forms = Array.from(document.querySelectorAll('.scan-form'));
+      const rows = forms.map(form => ({form, button:form.querySelector('button')}));
+      const total = rows.length;
+      if (!total) { status.style.display = 'block'; status.textContent = 'Tidak ada aset pada tab ini untuk dipindai.'; return; }
+      if (scheduledScanActive || rows.some(row => row.button.disabled)) { status.style.display = 'block'; status.textContent = 'Selesaikan scan aset yang sedang berjalan sebelum memulai scan semua.'; return; }
+
+      let completed = 0, failed = 0, nextIndex = 0;
+      const failedAssets = [];
+      bulkScanActive = true;
+      status.style.display = 'block';
+      setScanButtonLoading(bulkButton, `Memindai (0/${total})...`);
+      for (const row of rows) setScanButtonLoading(row.button, 'Memindai...');
+
+      async function worker() {
+        while (nextIndex < total) {
+          const row = rows[nextIndex++];
+          try {
+            const data = await requestAssetScan(row.form).then((data) => {
+              insertScanResult(data);
+              refreshSummary();
+              return data;
+            });
+            const check = document.createElement('span'); check.textContent = '✓ ';
+            row.button.replaceChildren(check, document.createTextNode('Selesai'));
+            window.setTimeout(() => resetRowScanButton(row.button), 1500);
+          } catch (error) {
+            failed += 1;
+            resetRowScanButton(row.button);
+            row.button.title = error.message || 'Pemindaian gagal.';
+            failedAssets.push(`${row.form.querySelector('[name="target_ip"]').value}: ${error.message || 'gagal'}`);
+          } finally {
+            completed += 1;
+            setScanButtonLoading(bulkButton, `Memindai (${completed}/${total})...`);
+            status.textContent = `Memindai (${completed}/${total})${failed ? ` · gagal: ${failed}` : ''}...`;
+          }
+        }
+      }
+
+      try {
+        await Promise.all(Array.from({length:Math.min(3,total)}, () => worker()));
+      } finally {
+        bulkScanActive = false;
+        bulkButton.textContent = 'Scan Semua Aset';
+        bulkButton.disabled = false;
+        const failureSummary = failedAssets.slice(0,3).join('; ');
+        const moreFailures = failedAssets.length > 3 ? `; dan ${failedAssets.length - 3} lainnya` : '';
+        status.textContent = `Selesai: ${completed}/${total} aset diproses${failed ? ` · ${failed} gagal (${failureSummary}${moreFailures})` : '.'}`;
+        refreshSummary();
+      }
+    });
+  }
+
+  let scheduledJobId = null;
+  let lastCompletedCount = -1;
+  let lastScheduledScanId = -1;
+  const scheduledFinished = new Set();
+  let scheduledCompletionReloadPending = false;
+  async function pollScheduledScan() {
+    try {
+      const response = await fetch('{{ url_for("scheduled_scan_status") }}', { headers: { 'Accept': 'application/json' } });
+      if (!response.ok) return;
+      const job = await response.json();
+      if (!job.active) {
+        const latestScanId = Number(job.latest_scan_id) || 0;
+        if (latestScanId > lastScheduledScanId) {
+          lastScheduledScanId = latestScanId;
+          await fetchResults();
+        }
+        if (scheduledScanActive && !scheduledCompletionReloadPending) {
+          scheduledScanActive = false;
+          scheduledCompletionReloadPending = true;
+          window.location.reload();
+        }
+        return;
+      }
+
+      scheduledScanActive = true;
+      scheduledCompletionReloadPending = false;
+      const status = document.getElementById('bulk-scan-status');
+      const targets = new Set(job.targets || []);
+      const rows = Array.from(document.querySelectorAll('.scan-form')).map((form) => ({
+        form, button: form.querySelector('button'), ip: form.querySelector('[name="target_ip"]')?.value
+      }));
+      if (scheduledJobId !== job.job_id) {
+        scheduledJobId = job.job_id;
+        lastCompletedCount = -1;
+        lastScheduledScanId = -1;
+        scheduledFinished.clear();
+        status.style.display = 'block';
+        for (const row of rows) {
+          if (targets.has(row.ip)) setScanButtonLoading(row.button, 'Memindai terjadwal...');
+        }
+      }
+
+      for (const result of job.results || []) {
+        if (scheduledFinished.has(result.target_ip)) continue;
+        scheduledFinished.add(result.target_ip);
+        const row = rows.find((item) => item.ip === result.target_ip);
+        if (!row || !targets.has(result.target_ip)) continue;
+        if (result.ok) {
+          const check = document.createElement('span'); check.textContent = '✓ ';
+          row.button.replaceChildren(check, document.createTextNode('Selesai'));
+          window.setTimeout(() => resetRowScanButton(row.button), 1500);
+        } else {
+          resetRowScanButton(row.button);
+          row.button.title = result.message || 'Pemindaian terjadwal gagal.';
+        }
+      }
+
+      const completed = Number(job.completed) || 0;
+      const total = Number(job.total) || 0;
+      const latestScanId = Number(job.latest_scan_id) || 0;
+      if (completed > lastCompletedCount || latestScanId > lastScheduledScanId) {
+        lastCompletedCount = completed;
+        lastScheduledScanId = latestScanId;
+        await fetchResults();
+      }
+      setScanButtonLoading(bulkButton, `Memindai terjadwal (${completed}/${total})...`);
+      status.style.display = 'block';
+      status.textContent = `Scan terjadwal: ${completed}/${total} aset selesai${job.current_target ? ` · Memindai ${job.current_target}` : ''}.`;
+    } catch (error) {
+      console.debug('Status scan terjadwal belum tersedia.', error);
+    }
+  }
+  pollScheduledScan();
+  window.setInterval(pollScheduledScan, 1500);
+
+  document.querySelectorAll('.rename-button').forEach((button) => {
+    button.addEventListener('click', async () => {
+      const name = window.prompt('Nama aset baru:', button.dataset.name);
+      if (name === null) return;
+      const body = new FormData();
+      body.set('target_ip', button.dataset.ip);
+      body.set('network_fingerprint', button.dataset.fingerprint);
+      body.set('asset_name', name.trim());
+      try {
+        const response = await fetch('{{ url_for("rename_target") }}', { method: 'POST', body, headers: { 'Accept': 'application/json' } });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Nama aset gagal diperbarui.');
+        button.parentElement.querySelector('.asset-name').textContent = data.asset_name;
+        button.dataset.name = data.asset_name;
+      } catch (error) { alert(error.message || 'Nama aset gagal diperbarui.'); }
+    });
+  });
+
+  const automationForm = document.getElementById('automation-form');
+  const automationMessage = document.getElementById('automation-message');
+  const automationModal = document.getElementById('automation-modal');
+  const automationToggle = document.getElementById('automation-toggle');
+  const automationDot = document.getElementById('automation-active-indicator');
+  const scheduleEnabled = document.getElementById('scan-schedule-enabled');
+  const customScheduleFields = document.getElementById('custom-schedule-fields');
+  const scanTimeSlots = document.getElementById('scan-time-slots');
+  const initialScanTimes = {{ settings.scan_times|tojson }};
+  function createScanTimeRow(value = '') {
+    const row = document.createElement('div'); row.className = 'scan-time-row';
+    const label = document.createElement('label'); label.textContent = 'Jam scan';
+    const input = document.createElement('input'); input.type = 'time'; input.name = 'scan_custom_time'; input.value = value;
+    label.append(input);
+    const remove = document.createElement('button'); remove.type = 'button';
+    remove.className = 'remove-scan-time secondary-button'; remove.setAttribute('aria-label', 'Hapus jam scan'); remove.textContent = '×';
+    row.append(label, remove);
+    return row;
+  }
+  function restoreScanTimeSlots() {
+    scanTimeSlots.replaceChildren(...(initialScanTimes.length ? initialScanTimes : ['']).map(createScanTimeRow));
+  }
+  document.getElementById('add-scan-time').addEventListener('click', () => {
+    scanTimeSlots.append(createScanTimeRow());
+    scanTimeSlots.lastElementChild.querySelector('input').focus();
+  });
+  scanTimeSlots.addEventListener('click', (event) => {
+    const remove = event.target.closest('.remove-scan-time');
+    if (remove) remove.closest('.scan-time-row').remove();
+  });
+  function updateCustomScheduleVisibility() {
+    customScheduleFields.hidden = !scheduleEnabled.checked;
+  }
+  scheduleEnabled.addEventListener('change', updateCustomScheduleVisibility);
+  automationForm.addEventListener('reset', () => window.setTimeout(() => {
+    updateCustomScheduleVisibility();
+    restoreScanTimeSlots();
+  }, 0));
+  updateCustomScheduleVisibility();
+  automationToggle.addEventListener('click', () => {
+    automationModal.showModal();
+    automationToggle.setAttribute('aria-expanded', 'true');
+  });
+  document.getElementById('automation-close').addEventListener('click', () => automationModal.close());
+  document.getElementById('automation-cancel').addEventListener('click', () => automationModal.close());
+  automationModal.addEventListener('close', () => {
+    automationToggle.setAttribute('aria-expanded', 'false');
+    automationForm.reset();
+  });
+  automationModal.addEventListener('click', (event) => {
+    if (event.target === automationModal) automationModal.close();
+  });
+  automationForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    try {
+      const response = await fetch(automationForm.action, { method: 'POST', body: new FormData(automationForm), headers: { 'Accept': 'application/json' } });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Pengaturan gagal disimpan.');
+      automationMessage.textContent = data.message;
+      automationModal.close();
+      window.setTimeout(() => window.location.reload(), 250);
+    } catch (error) { automationMessage.textContent = error.message || 'Pengaturan gagal disimpan.'; }
+  });
+
   discoveryForm.addEventListener('submit', async (event) => {
     event.preventDefault();
     const button = document.getElementById('discover-button');
@@ -249,7 +1056,7 @@
     } catch (error) {
       status.textContent = error.message || 'Auto-Discovery gagal terhubung ke server.';
       button.disabled = false;
-      button.textContent = 'Deteksi Aset Penting Otomatis (Auto-Discover)';
+      button.textContent = 'Mulai Deteksi';
     }
   });
 
@@ -257,16 +1064,17 @@
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
       const button = form.querySelector('button');
-      button.disabled = true;
-      button.textContent = 'Memindai…';
+      setScanButtonLoading(button, 'Memindai...');
       try {
-        await fetch(form.action, { method: 'POST', body: new FormData(form) });
-        await refreshSummary();
-        window.location.reload();
+        const data = await requestAssetScan(form);
+        insertScanResult(data);
+        refreshSummary();
+        const check = document.createElement('span'); check.textContent = '✓ ';
+        button.replaceChildren(check, document.createTextNode('Selesai'));
+        window.setTimeout(() => resetRowScanButton(button), 1500);
       } catch (error) {
-        button.disabled = false;
-        button.textContent = 'Mulai Scan Nmap';
-        alert('Pemindaian gagal terhubung ke server.');
+        resetRowScanButton(button);
+        alert(error.message || 'Pemindaian gagal terhubung ke server.');
       }
     });
   });

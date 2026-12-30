@@ -274,9 +274,10 @@ class IDSSensor:
                 sniff(iface=selected, prn=self._inspect, filter="tcp or arp or ether broadcast",
                       store=False, promisc=True, timeout=1,
                       stop_filter=lambda _packet: self._stop_event.is_set())
-                with self._lock:
-                    self._status = "active"
-                self._ready_event.set()
+                if not self._stop_event.is_set():
+                    with self._lock:
+                        self._status = "active"
+                    self._ready_event.set()
         except Exception as exc:
             with self._lock:
                 self._status = "inactive"

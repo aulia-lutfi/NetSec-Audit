@@ -730,6 +730,7 @@ def index():
     scan_times = get_scan_times()
     ids_interface = get_setting("ids_interface", "")
     ids_whitelist = get_setting("ids_whitelist", "")
+    ids_enabled = get_setting("ids_enabled", "0").strip().lower() in {"1", "true", "yes", "on"}
     telegram_configured = bool(os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
                                and os.environ.get("TELEGRAM_CHAT_ID", "").strip())
     settings = {"scan_interval": scan_interval,
@@ -738,6 +739,11 @@ def index():
                 "automation_active": scan_interval != "off" or telegram_configured,
                 "ids_interface": ids_interface, "ids_whitelist": ids_whitelist}
     ids_interfaces = ids_sensor.available_interfaces()
+    ids_status = ids_sensor.status
+    # The saved preference is authoritative when rendering a fresh page.
+    if not ids_enabled:
+        ids_status = {**ids_status, "active": False, "state": "inactive",
+                      "message": "IDS Sensor Nonaktif"}
     with connect_db() as conn:
         conn.row_factory = sqlite3.Row
         security_alerts = [dict(row) for row in conn.execute(
@@ -751,7 +757,7 @@ def index():
                            history_range=history_range,
                            selected_fingerprint=selected_fingerprint, show_all=show_all, settings=settings,
                            page_scan_id=max((h["id"] for h in history), default=0),
-                           ids_status=ids_sensor.status, security_alerts=security_alerts,
+                           ids_status=ids_status, security_alerts=security_alerts,
                            ids_interfaces=ids_interfaces)
 
 @app.route("/api/ai-assistant", methods=["POST"])
@@ -972,7 +978,7 @@ def api_ids_toggle():
         success, message = ids_sensor.start_ids()
         with connect_db() as conn:
             conn.execute("INSERT OR REPLACE INTO app_settings(key,value) VALUES('ids_enabled',?)",
-                         ("true" if success else "false",))
+                         ("1" if success else "0",))
         if success:
             return jsonify({"success": True, "active": True, "message": message})
         status = 403 if "hak akses" in message.lower() or "permission" in message.lower() else 503
@@ -981,7 +987,7 @@ def api_ids_toggle():
         return jsonify({"success": False, "active": False, "error": error}), status
     ids_sensor.stop_ids()
     with connect_db() as conn:
-        conn.execute("INSERT OR REPLACE INTO app_settings(key,value) VALUES('ids_enabled','false')")
+        conn.execute("INSERT OR REPLACE INTO app_settings(key,value) VALUES('ids_enabled','0')")
     return jsonify({"success": True, "active": False, "message": "IDS Sensor Nonaktif"})
 
 @app.route("/api/security_alerts")
@@ -992,12 +998,16 @@ def api_security_alerts():
             "SELECT * FROM security_alerts ORDER BY id DESC LIMIT 50").fetchall()]
     for alert in alerts:
         alert.update(alert_block_commands(alert["source_ip"]))
-    return jsonify({"alerts": alerts, "sensor": ids_sensor.status})
+    response = jsonify({"alerts": alerts, "sensor": ids_sensor.status})
+    response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+    response.headers["Pragma"] = "no-cache"
+    return response
 
 @app.route("/security_alerts/clear", methods=["POST"])
 def clear_security_alerts():
     with connect_db() as conn:
         conn.execute("DELETE FROM security_alerts")
+        conn.commit()
     return jsonify({"message": "Log peringatan dibersihkan."})
 
 @app.route("/api/summary")
@@ -1720,7 +1730,13 @@ def save_automation():
         conn.execute("DELETE FROM app_settings WHERE key IN ('scheduler_next_at','scheduler_pending_slots')")
     restarted = True
     if ids_interface is not None or normalized_whitelist is not None:
-        restarted = ids_sensor.restart(ids_interface, normalized_whitelist)
+        # Configuration changes must not override the persisted user toggle.
+        if get_setting("ids_enabled", "0").strip().lower() in {"1", "true", "yes", "on"}:
+            restarted = ids_sensor.restart(ids_interface, normalized_whitelist)
+        else:
+            ids_sensor.configure(ids_interface if ids_interface is not None else ids_sensor.configured_interface,
+                                 normalized_whitelist if normalized_whitelist is not None else
+                                 ",".join(sorted(ids_sensor.whitelist)))
     return jsonify({"message": "Pengaturan otomatisasi tersimpan." if restarted else
                     "Pengaturan tersimpan; sensor masih menghentikan capture sebelumnya dan akan dicoba lagi.",
                     "telegram_configured": bool(os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
@@ -1809,7 +1825,7 @@ ids_sensor = IDSSensor(record_security_alert)
 gateway_watchdog = GatewayWatchdog(record_security_alert)
 gateway_watchdog.start()
 ids_sensor.configure(get_setting("ids_interface", ""), get_setting("ids_whitelist", ""))
-if get_setting("ids_enabled", "true").lower() == "true":
+if get_setting("ids_enabled", "0").strip().lower() in {"1", "true", "yes", "on"}:
     ids_sensor.start_ids()
 else:
     ids_sensor.stop_ids()

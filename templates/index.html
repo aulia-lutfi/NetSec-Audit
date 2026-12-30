@@ -239,6 +239,7 @@
     <span id="ids-capture-error-text">Izin packet capture ditolak. Jalankan server dengan:</span>
     <button type="button" id="copy-ids-start-command" class="secondary-button" data-command="sudo .venv/bin/python app.py">Salin <code>sudo .venv/bin/python app.py</code></button>
   </div>
+  <div id="ids-request-error" class="ids-capture-error" role="alert" hidden></div>
   {% with messages = get_flashed_messages() %}
     {% if messages %}
       {% for msg in messages %}<div class="alert">{{ msg }}</div>{% endfor %}
@@ -507,6 +508,7 @@
   const idsStatus = document.getElementById('ids-status');
   const idsStatusLabel = document.getElementById('ids-status-label');
   const idsCaptureError = document.getElementById('ids-capture-error');
+  const idsRequestError = document.getElementById('ids-request-error');
   function updateIdsStatus(active) {
     idsToggle.setAttribute('aria-checked', String(active));
     idsStatus.classList.toggle('active', active);
@@ -517,6 +519,7 @@
     const enable = idsToggle.getAttribute('aria-checked') !== 'true';
     idsToggle.disabled = true;
     idsCaptureError.hidden = true;
+    idsRequestError.hidden = true;
     try {
       const response = await fetch('{{ url_for("api_ids_toggle") }}', {
         method:'POST', headers:{'Content-Type':'application/json','Accept':'application/json'},
@@ -526,8 +529,10 @@
       if (!response.ok || !data.success) throw new Error(data.error || 'Status IDS gagal diperbarui.');
       updateIdsStatus(data.active);
     } catch (error) {
-      updateIdsStatus(false);
-      if (enable) {
+      // Leave the switch at its last server-confirmed state on every failure.
+      idsRequestError.textContent = error.message || 'Status IDS gagal diperbarui.';
+      idsRequestError.hidden = false;
+      if (enable && /hak akses|permission|packet capture/i.test(error.message || '')) {
         idsCaptureError.hidden = false;
         document.getElementById('ids-capture-error-text').textContent = error.message;
       }
@@ -640,11 +645,10 @@
   }
   async function refreshIdsAlerts() {
     try {
-      const response = await fetch(idsApiUrl, {headers:{'Accept':'application/json'}});
+      const response = await fetch(idsApiUrl, {cache:'no-store', headers:{'Accept':'application/json'}});
       if (!response.ok) return;
       const data = await response.json();
       renderIdsAlerts(data.alerts);
-      updateIdsStatus(data.sensor.active);
     } catch (_) {}
   }
   setInterval(refreshIdsAlerts, 5000);
@@ -655,8 +659,20 @@
   });
   document.getElementById('clear-ids-log').addEventListener('click', async () => {
     if (!window.confirm('Hapus seluruh log peringatan dini?')) return;
-    const response = await fetch('{{ url_for("clear_security_alerts") }}', {method:'POST', headers:{'Accept':'application/json'}});
-    if (response.ok) refreshIdsAlerts();
+    const button = document.getElementById('clear-ids-log');
+    button.disabled = true;
+    try {
+      const response = await fetch('{{ url_for("clear_security_alerts") }}', {
+        method:'POST', headers:{'Accept':'application/json'}
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Log gagal dihapus.');
+      renderIdsAlerts([]);
+    } catch (error) {
+      window.alert(error.message || 'Log gagal dihapus.');
+    } finally {
+      button.disabled = false;
+    }
   });
   async function refreshSummary() {
     try {
